@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>返工看版</title>
+<meta name="theme-color" content="#1f1e23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="返工看版">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, tidy, like the duty app Nancy already uses
+   IDEA: a pocket duty card: today first, then when to leave, then the week
+   PICTURE: big coloured shift tiles in MyDuty colours, bus countdown rows
+   COLOUR and TYPE: charcoal ground, colour only on shifts; Noto Sans TC, tabular numbers
+   LAYOUT: one column on the phone, capped at 560px */
+:root{--bg:#1f1e23;--card:#2a2930;--line:#393842;--ink:#f6f5f9;--mute:#a3a1ae;--dim:#6e6c79;
+--AN:#ef9a6c;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;
+--good:#7fe0b0;--warn:#ffc65c;--bad:#ff6b7f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.4;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+.mute{color:var(--mute)}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:4px 4px 14px}
+.hd .d{font-size:.95rem;color:var(--mute)}
+.hd .t{font-size:3.1rem;font-weight:700;line-height:1;letter-spacing:-.02em}
+.hd .t small{font-size:1.2rem;color:var(--dim);margin-left:4px;font-weight:500}
+.hdr{display:flex;align-items:center;gap:10px}
+.wxm{display:flex;align-items:center;gap:4px;font-size:1.9rem;font-weight:700}
+.wxm img{width:44px;height:44px}
+.wxm img:not([src]){display:none}
+.gear{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.gear:focus-visible{outline:2px solid var(--ink)}
+.warns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.warns:empty{display:none}
+.warn{background:var(--warn);color:#241a00;font-weight:700;font-size:.9rem;padding:6px 12px;border-radius:999px}
+.warn.hot{background:var(--bad);color:#fff}
+.grid{display:grid;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.card h2{margin:0 0 12px;font-size:.95rem;font-weight:500;color:var(--mute)}
+.ppl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.who .nm{font-size:1rem;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tile{border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.tile.none{background:var(--line);color:var(--dim);text-shadow:none}
+.tile.big{height:104px}
+.tile.big b{font-size:2.6rem;line-height:1}
+.tile.big span{font-size:.85rem;font-weight:500;margin-top:4px}
+.who .st{font-size:.9rem;margin-top:8px;color:var(--mute);min-height:2.6em}
+.who .st b{color:var(--ink);font-weight:700}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}
+.row:last-child{padding-bottom:0}
+.badge{min-width:52px;height:44px;padding:0 8px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:900;font-size:1.2rem}
+.badge.k{background:var(--K);color:#fff}
+.row .m1{font-size:.95rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m2{font-size:.85rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m2 s{color:var(--dim)}
+.cd{text-align:right;line-height:1.05;white-space:nowrap}
+.cd b{font-size:2rem;font-weight:900}
+.cd span{display:block;font-size:.75rem;color:var(--mute)}
+.good{color:var(--good)}.warnc{color:var(--warn)}.bad{color:var(--bad)}
+.wk{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center}
+.wk .hh{font-size:.8rem;color:var(--mute);display:flex;align-items:center;gap:6px}
+.wk .dl{font-size:.85rem;line-height:1.15;padding-right:4px;white-space:nowrap;color:var(--mute)}
+.wk .dl b{font-size:1.15rem;display:inline-block;min-width:1.7em;color:var(--ink)}
+.wk .dl.we{color:#ff8a9a}
+.wk .dl.td,.wk .dl.td b{color:var(--warn)}
+.tile.sm{height:48px;flex-direction:row;gap:8px}
+.tile.sm b{font-size:1.25rem}
+.tile.sm span{font-size:.75rem;font-weight:500;opacity:.95}
+.tile.td{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--warn)}
+.wxd{font-size:.95rem;line-height:1.55}
+.fnd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.fnd:empty{display:none}
+.fnd div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:.85rem}
+.fnd img{width:40px;height:40px;display:block;margin:2px auto}
+.src{font-size:.75rem;color:var(--dim);text-align:center;margin-top:16px}
+#ed{position:fixed;inset:0;background:var(--bg);display:none;overflow:auto;z-index:9;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+#ed.on{display:block}
+#ed .box{max-width:560px;margin:auto}
+#ed .top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:1}
+#ed h2{margin:0;font-size:1.4rem}
+#ed h3{margin:0 0 8px;font-size:1rem}
+#ed .card{margin-bottom:12px}
+#ed p{margin:0 0 10px;font-size:.9rem;color:var(--mute)}
+#ed table{border-collapse:collapse;width:100%}
+#ed td,#ed th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:.95rem}
+#ed select,#ed input,#ed textarea,#ed button{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+#ed button{cursor:pointer;background:var(--line);border:0;min-width:44px}
+#ed button.pri{background:var(--ink);color:var(--bg);font-weight:700}
+#ed textarea{width:100%;min-height:84px}
+#ed .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0}
+#ed .g2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+#ed label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:.85rem}
+#msg{color:var(--good);min-height:1.4em;font-size:.9rem}
+.we{color:#ff8a9a}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <div><div class="d" id="date"></div><div class="t" id="time">--:--</div></div>
+    <div class="hdr">
+      <div class="wxm"><img id="wxIcon" alt=""><span id="temp">--°</span></div>
+      <button class="gear" id="editBtn" aria-label="更表同設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
+  </header>
+  <div class="warns" id="warns"></div>
+  <main class="grid">
+    <section class="card"><h2>今日</h2><div class="ppl" id="today"></div></section>
+    <section class="card"><h2>幾時出門</h2><div id="go"></div></section>
+    <section class="card"><h2>未來七日</h2><div class="wk" id="week"></div></section>
+    <section class="card"><h2 id="wxH">天氣</h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
+  </main>
+  <div class="src">資料：香港天文台、九巴 · 更表存喺呢部機</div>
+</div>
+
+<div id="ed"><div class="box">
+  <div class="top"><h2>更表同設定</h2><button id="close" class="pri">完成</button></div>
+  <div id="msg"></div>
+  <div class="card">
+    <h3>貼上更表</h3>
+    <p>將 Nancy 份更表截圖send 畀 Claude，佢會畀返一行字，例如 <code>2027-01: 1-3 AL; 4 P; 5 A</code>，貼喺度就得。</p>
+    <textarea id="imp" placeholder="2027-01: 1 P; 2 A; 3 N; 4-5 O"></textarea>
+    <div class="r"><select id="impWho"><option value="nancy">Nancy</option><option value="ken">Ken</option></select><button id="impBtn" class="pri">匯入</button></div>
+  </div>
+  <div class="card">
+    <h3>逐日修改</h3>
+    <div class="r" style="margin:0 0 8px"><button id="mPrev" aria-label="上個月">‹</button><b id="mLbl" style="font-size:1.1rem;flex:1;text-align:center"></b><button id="mNext" aria-label="下個月">›</button></div>
+    <table id="mTbl"></table>
+  </div>
+  <div class="card">
+    <h3>設定</h3>
+    <div class="g2">
+      <label>86 上車站（往美孚）<select id="sStop"><option value="260B43921BAFD8CB">廣源邨廣柏樓</option><option value="D54A59914E577E3F">廣源邨廣榕樓</option></select></label>
+      <label>行去 86 車站（分鐘）<input id="sWalk" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>680 上車站（往金鐘）<select id="sStop2"><option value="2223D64E9ED2E1A7">帝逸酒店</option><option value="FFBEBD7068E01EA4">大老山隧道</option><option value="C43782B93826F4CD">小瀝源路遊樂場</option><option value="578C11F0F4197509">石門轉車站</option></select></label>
+      <label>行去 680 車站（分鐘）<input id="sWalk2" type="number" inputmode="numeric" min="0" max="60"></label>
+      <label>Ken 由屋企去公司（分鐘）<input id="sCommute" type="number" inputmode="numeric" min="0" max="240"></label>
+      <label>預留緩衝（分鐘）<input id="sBuffer" type="number" inputmode="numeric" min="0" max="120"></label>
+      <label>Ken「夜」更開始<input id="sKs" type="time"></label>
+      <label>Ken「夜」更收工<input id="sKe" type="time"></label>
+    </div>
+    <div class="r" style="margin-top:12px"><button id="save" class="pri">儲存設定</button></div>
+  </div>
+  <div class="card">
+    <h3>備份 / 搬去另一部機</h3>
+    <p>每部機各自儲資料。複製呢段文字，喺另一部機貼返撳「還原」就得。</p>
+    <textarea id="bak"></textarea>
+    <div class="r"><button id="bakCopy">複製</button><button id="bakLoad">還原</button></div>
+  </div>
+</div></div>
+
+<script>
+{
+const NANCY={AN:['07:00','14:15'],A:['07:00','15:48'],P:['13:12','22:00'],N:['21:30','07:00'],O:null,AL:null};
+const NAN_NAME={AN:'早更',A:'正常更',P:'下晝更',N:'通宵更',O:'休息',AL:'年假'};
+const KEN_NAME={'夜':'夜更',O:'休息',AL:'年假'};
+const WD=['日','一','二','三','四','五','六'];
+const KEY='tvboard_v1';
+const pad=n=>String(n).padStart(2,'0');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- data ---------- */
+const DEF_CFG={stop:'260B43921BAFD8CB',walk:12,stop2:'2223D64E9ED2E1A7',walk2:10,commute:45,buffer:10,ks:'21:00',ke:'06:00'};
+function seed(){
+  const nancy={},ken={};
+  return {nancy,ken,cfg:Object.assign({},DEF_CFG)};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.nancy){S=seed()}
+S.cfg=Object.assign({},DEF_CFG,S.cfg||{});S.ken=S.ken||{};
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+persist();
+// optional roster file beside this page: {"nancy":{"2027-01-01":"P"},"ken":{...}}
+async function loadRosterFile(){
+  try{
+    const r=await fetch('roster.json',{cache:'no-store'});if(!r.ok)return;
+    const j=await r.json();let n=0;
+    for(const who of ['nancy','ken'])for(const [k,v] of Object.entries(j[who]||{})){if(/^\d{4}-\d\d-\d\d$/.test(k)&&typeof v==='string'&&S[who][k]!==v){S[who][k]=v;n++}}
+    if(n){persist();renderAll()}
+  }catch(e){}
+}
+
+/* ---------- time (Hong Kong, UTC+8) ---------- */
+const hkNow=()=>new Date(Date.now()+8*3600e3);
+const keyOf=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
+const fmt=ms=>{const d=new Date(ms);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='夜'?[S.cfg.ks,S.cfg.ke]:null);
+function shiftAbs(who,k){
+  const code=S[who][k];const t=code&&times(who,code);if(!t)return null;
+  const base=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
+  const s=base+mins(t[0])*6e4;let e=base+mins(t[1])*6e4;if(e<=s)e+=864e5;
+  return {code,s,e,t};
+}
+function nextShift(who,from){for(let i=-1;i<40;i++){const a=shiftAbs(who,keyOf(addDays(hkNow(),i)));if(a&&a.e>from)return a}return null}
+function dur(ms){const m=Math.max(0,Math.round(ms/6e4));if(m<60)return m+' 分鐘';const h=Math.floor(m/60),r=m%60;if(h>=24)return Math.floor(h/24)+' 日 '+(h%24)+' 小時';return h+' 小時'+(r?' '+r+' 分':'')}
+function dayWord(abs){
+  const n=hkNow(),k=keyOf(new Date(abs));
+  if(k===keyOf(n))return '今日';if(k===keyOf(addDays(n,1)))return '聽日';if(k===keyOf(addDays(n,2)))return '後日';
+  const d=new Date(abs);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
+}
+const colOf=(who,c)=>who==='ken'&&c==='夜'?'var(--K)':'var(--'+c+')';
+const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
+
+/* ---------- header ---------- */
+function renderClock(){
+  const n=hkNow();
+  $('time').innerHTML=pad(n.getUTCHours())+':'+pad(n.getUTCMinutes())+'<small>'+pad(n.getUTCSeconds())+'</small>';
+  $('date').textContent=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日 星期'+WD[n.getUTCDay()];
+}
+
+/* ---------- today ---------- */
+function person(who,label,dot){
+  const now=hkNow().getTime(),k=keyOf(hkNow()),c=S[who][k],t=c&&times(who,c);
+  const y=shiftAbs(who,keyOf(addDays(hkNow(),-1))),a0=shiftAbs(who,k);
+  const cur=(y&&y.s<=now&&y.e>now)?y:(a0&&a0.s<=now&&a0.e>now?a0:null);
+  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?t[0]+' – '+t[1]:nameOf(who,c))+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
+  let st;
+  if(cur)st='<b>返緊工</b> · '+fmt(cur.e)+' 收工';
+  else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+a.t[0]+'</b>':'之後未有更表'}
+  return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div></div>';
+}
+function renderToday(){$('today').innerHTML=person('nancy','Nancy','var(--AL)')+person('ken','Ken','var(--K)')}
+
+/* ---------- week ---------- */
+function renderWeek(){
+  const n=hkNow(),td=keyOf(n);
+  let h='<div></div><div class="hh"><span class="dot" style="background:var(--AL)"></span>Nancy</div><div class="hh"><span class="dot" style="background:var(--K)"></span>Ken</div>';
+  for(let i=0;i<7;i++){
+    const d=addDays(n,i),k=keyOf(d),wd=d.getUTCDay(),isT=k===td;
+    h+='<div class="dl'+(isT?' td':wd%6===0?' we':'')+'"><b>'+d.getUTCDate()+'</b>'+(isT?'今日':i===1?'聽日':'星期'+WD[wd])+'</div>'+mini('nancy',k,isT)+mini('ken',k,isT);
+  }
+  $('week').innerHTML=h;
+}
+function mini(who,k,isT){
+  const c=S[who][k];if(!c)return '<div class="tile sm none'+(isT?' td':'')+'"><b>–</b></div>';
+  const t=times(who,c);
+  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?t[0]+'–'+t[1]:nameOf(who,c))+'</span></div>';
+}
+
+/* ---------- leave times ---------- */
+const B=[
+  {route:'86',dest:'美孚',sel:'sStop',stop:()=>S.cfg.stop,walk:()=>S.cfg.walk,etas:[],err:'',loaded:false},
+  {route:'680',dest:'金鐘',sel:'sStop2',stop:()=>S.cfg.stop2,walk:()=>S.cfg.walk2,etas:[],err:'',loaded:false}
+];
+async function loadBus(){
+  await Promise.all(B.map(async b=>{
+    try{
+      const r=await fetch('https://data.etabus.gov.hk/v1/transport/kmb/eta/'+b.stop()+'/'+b.route+'/1',{cache:'no-store'});
+      const j=await r.json();
+      b.etas=(j.data||[]).filter(x=>x.dir==='O'&&x.eta).map(x=>Date.parse(x.eta)+8*3600e3);b.err='';
+    }catch(e){b.err='暫時讀唔到班次'}
+    b.loaded=true;
+  }));
+  renderGo();
+}
+const tone=m=>m<=3?'bad':m<=8?'warnc':'good';
+const row=(badge,m1,m2,cd)=>'<div class="row">'+badge+'<div><div class="m1">'+esc(m1)+'</div><div class="m2">'+m2+'</div></div><div class="cd">'+cd+'</div></div>';
+function renderGo(){
+  const now=hkNow().getTime();let h='';
+  const k=nextShift('ken',now);
+  if(k){
+    if(k.s<=now)h+=row('<div class="badge k">K</div>','Ken 返緊工',esc(fmt(k.e)+' 收工'),'<b class="good">✓</b><span>返緊</span>');
+    else{
+      const lv=k.s-(S.cfg.commute+S.cfg.buffer)*6e4,m=Math.floor((lv-now)/6e4);
+      const cd=m<0?'<b class="bad">過咗</b><span>'+esc(dur(-m*6e4))+'</span>'
+        :m<120?'<b class="'+tone(m)+'">'+m+'</b><span>分鐘內出門</span>'
+        :'<b>'+esc(fmt(lv))+'</b><span>'+(dayWord(lv)==='今日'?'仲有 '+esc(dur(m*6e4)):esc(dayWord(lv)))+'</span>';
+      h+=row('<div class="badge k">K</div>','Ken 建議 '+fmt(lv)+' 出門',esc(dayWord(k.s)+' '+k.t[0]+' 返工'),cd);
+    }
+  }
+  for(const b of B){
+    const o=$(b.sel).querySelector('option[value="'+b.stop()+'"]'),stop=o?o.textContent.replace('廣源邨',''):'';
+    const walk=b.walk()*6e4,list=b.etas.filter(t=>t>now-60e3),ok=list.filter(t=>t-walk>now);
+    let m2,cd;
+    if(!list.length){m2=b.loaded?(b.err||'暫時冇班次'):'載入中…';cd='<b class="mute">–</b><span>&nbsp;</span>'}
+    else{
+      m2=list.map(t=>t-walk<=now?'<s>'+fmt(t)+'</s>':fmt(t)).join('　');
+      if(ok.length){const m=Math.floor((ok[0]-walk-now)/6e4);cd=m<=0?'<b class="bad">即走</b><span>趕 '+fmt(ok[0])+'</span>':'<b class="'+tone(m)+'">'+m+'</b><span>分鐘內出門 · 行'+b.walk()+'分</span>'}
+      else cd='<b class="bad">✕</b><span>趕唔切</span>';
+    }
+    h+=row('<div class="badge">'+b.route+'</div>',stop+' → '+b.dest,m2,cd);
+  }
+  $('go').innerHTML=h;
+}
+
+/* ---------- weather (HK Observatory) ---------- */
+const HKO='https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
+const icon=n=>'https://www.hko.gov.hk/images/HKOWxIconOutline/pic'+(+n)+'.png';
+async function loadWx(){
+  try{
+    const [cur,flw,fnd,warn]=await Promise.all(['rhrread','flw','fnd','warnsum'].map(t=>fetch(HKO+t,{cache:'no-store'}).then(r=>r.json())));
+    const temps=(cur.temperature&&cur.temperature.data)||[];
+    const t=temps.find(x=>x.place==='沙田')||temps.find(x=>x.place==='香港天文台')||temps[0];
+    const hum=cur.humidity&&cur.humidity.data&&cur.humidity.data[0];
+    $('temp').textContent=(t?t.value:'--')+'°';
+    $('wxH').textContent='天氣'+(t?' · '+t.place+' '+t.value+'°':'')+(hum?' · 濕度 '+hum.value+'%':'');
+    if(cur.icon&&cur.icon[0])$('wxIcon').src=icon(cur.icon[0]);
+    $('wxDesc').textContent=flw.forecastDesc||'';
+    $('fnd').innerHTML=(fnd.weatherForecast||[]).slice(0,3).map(f=>'<div>星期'+esc(String(f.week).replace('星期',''))+'<img src="'+icon(f.ForecastIcon)+'" alt="">'+esc(f.forecastMintemp.value)+'–'+esc(f.forecastMaxtemp.value)+'°<br><span class="mute">降雨 '+esc(f.PSR)+'</span></div>').join('');
+    $('warns').innerHTML=Object.values(warn||{}).map(w=>'<span class="warn'+(/^(TC8|TC9|TC10|WRAINR|WRAINB)/.test(w.code||'')?' hot':'')+'">'+esc(w.name||w.code)+(w.type?' · '+esc(w.type):'')+'</span>').join('');
+  }catch(e){$('wxDesc').textContent='天氣資料暫時讀唔到'}
+}
+
+/* ---------- editor ---------- */
+let edMonth=null;
+const FIELDS=[['sStop','stop'],['sWalk','walk'],['sStop2','stop2'],['sWalk2','walk2'],['sCommute','commute'],['sBuffer','buffer'],['sKs','ks'],['sKe','ke']];
+function openEd(){
+  const n=hkNow();edMonth=edMonth||[n.getUTCFullYear(),n.getUTCMonth()];
+  for(const [id,k] of FIELDS)$(id).value=S.cfg[k];
+  $('bak').value=JSON.stringify(S);$('msg').textContent='';
+  renderMonth();$('ed').classList.add('on');document.body.style.overflow='hidden';
+}
+function closeEd(){$('ed').classList.remove('on');document.body.style.overflow='';renderAll();}
+const opts=(list,v)=>'<option value="">–</option>'+list.map(c=>'<option'+(c===v?' selected':'')+'>'+c+'</option>').join('');
+function renderMonth(){
+  const [y,m]=edMonth;$('mLbl').textContent=y+'年'+(m+1)+'月';
+  const days=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  let h='<tr><th>日期</th><th>Nancy</th><th>Ken</th></tr>';
+  for(let d=1;d<=days;d++){
+    const k=y+'-'+pad(m+1)+'-'+pad(d),wd=new Date(Date.UTC(y,m,d)).getUTCDay();
+    h+='<tr><td class="'+(wd%6===0?'we':'')+'">'+d+'（'+WD[wd]+'）</td><td><select data-w="nancy" data-k="'+k+'">'+opts(Object.keys(NANCY),S.nancy[k])+'</select></td><td><select data-w="ken" data-k="'+k+'">'+opts(Object.keys(KEN_NAME),S.ken[k])+'</select></td></tr>';
+  }
+  $('mTbl').innerHTML=h;
+}
+$('mTbl').addEventListener('change',e=>{const s=e.target;if(!s.dataset.k)return;if(s.value)S[s.dataset.w][s.dataset.k]=s.value;else delete S[s.dataset.w][s.dataset.k];persist();$('msg').textContent='已儲存 '+s.dataset.k;});
+$('mPrev').onclick=()=>{let [y,m]=edMonth;m--;if(m<0){m=11;y--}edMonth=[y,m];renderMonth()};
+$('mNext').onclick=()=>{let [y,m]=edMonth;m++;if(m>11){m=0;y++}edMonth=[y,m];renderMonth()};
+function parseRoster(txt,who){
+  const valid=who==='nancy'?Object.keys(NANCY):Object.keys(KEN_NAME);
+  const mm=txt.match(/(\d{4})\s*[-\/年]\s*(\d{1,2})/);
+  let y,m;if(mm){y=+mm[1];m=+mm[2];txt=txt.slice(mm.index+mm[0].length)}else{const n=hkNow();y=n.getUTCFullYear();m=n.getUTCMonth()+1}
+  const out={};let count=0;
+  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|[APNOapno])(?![A-Za-z])/g;let r;
+  while((r=re.exec(txt))){
+    const code=r[3].toUpperCase();if(!valid.includes(code))continue;
+    const a=+r[1],b=r[2]?+r[2]:a;
+    for(let d=a;d<=b&&d<=31;d++){out[y+'-'+pad(m)+'-'+pad(d)]=code;count++}
+  }
+  return {out,count,y,m};
+}
+$('impBtn').onclick=()=>{
+  const who=$('impWho').value,p=parseRoster($('imp').value,who);
+  if(!p.count){$('msg').textContent='讀唔到任何更，請檢查格式';return}
+  Object.assign(S[who],p.out);persist();edMonth=[p.y,p.m-1];renderMonth();$('bak').value=JSON.stringify(S);
+  $('msg').textContent='已匯入 '+(who==='nancy'?'Nancy':'Ken')+' '+p.y+'年'+p.m+'月 共 '+p.count+' 日';
+};
+$('save').onclick=()=>{
+  const num=(id,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
+  S.cfg={stop:$('sStop').value,walk:num('sWalk',12),stop2:$('sStop2').value,walk2:num('sWalk2',10),commute:num('sCommute',45),buffer:num('sBuffer',10),ks:$('sKs').value||'21:00',ke:$('sKe').value||'06:00'};
+  persist();$('msg').textContent='設定已儲存';B.forEach(b=>{b.etas=[];b.loaded=false});loadBus();
+};
+$('bakCopy').onclick=async()=>{$('bak').select();try{await navigator.clipboard.writeText($('bak').value);$('msg').textContent='已複製'}catch(e){try{document.execCommand('copy');$('msg').textContent='已複製'}catch(_){$('msg').textContent='請手動複製'}}};
+$('bakLoad').onclick=()=>{try{const v=JSON.parse($('bak').value);if(!v.nancy||!v.ken)throw 0;S=v;S.cfg=Object.assign({},DEF_CFG,S.cfg||{});persist();renderMonth();$('msg').textContent='已還原'}catch(e){$('msg').textContent='文字格式唔啱'}};
+$('editBtn').onclick=openEd;$('close').onclick=closeEd;
+
+/* ---------- loop ---------- */
+function renderAll(){renderToday();renderWeek();renderGo();}
+let lastMin='';
+function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;renderToday();renderWeek();}}
+renderClock();renderAll();loadWx();loadBus();loadRosterFile();
+setInterval(tick,1000);
+setInterval(renderGo,15e3);
+setInterval(loadBus,30e3);
+setInterval(loadWx,10*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBus();loadWx();loadRosterFile();renderAll()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
