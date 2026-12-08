@@ -371,7 +371,24 @@ $('editBtn').onclick=openEd;$('close').onclick=closeEd;
 function renderAll(){renderToday();renderWeek();renderGo();}
 let lastMin='';
 function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;renderToday();renderWeek();}}
+// one-tap setup: #import=<lines like "N|2026-12: 6-13 AL; 14 P" / "K|2026-12: 6-31 夜">
+// the part after # never leaves the phone; same link twice is ignored so later edits stay
+function importFromHash(){
+  const h=location.hash;if(!h.startsWith('#import='))return 0;
+  let txt;try{txt=decodeURIComponent(h.slice(8))}catch(e){return 0}
+  if(S.lastImport===txt)return 0;
+  let n=0;
+  for(const line of txt.split(/\n|\|\|/)){
+    const m=line.match(/^\s*([NK])\|(.*)$/);if(!m)continue;
+    const who=m[1]==='N'?'nancy':'ken',p=parseRoster(m[2],who);
+    Object.assign(S[who],p.out);n+=p.count;
+  }
+  if(n){S.lastImport=txt;persist()}
+  return n;
+}
+const imported=importFromHash();
 renderClock();renderAll();loadWx();loadBus();loadRosterFile();
+if(imported){const t=document.createElement('div');t.textContent='已匯入 '+imported+' 日更表';t.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--good);color:#0b2a1c;font-weight:700;padding:10px 18px;border-radius:999px;z-index:10';document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 setInterval(tick,1000);
 setInterval(renderGo,15e3);
 setInterval(loadBus,30e3);
