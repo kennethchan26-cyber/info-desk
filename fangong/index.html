@@ -151,6 +151,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
     <p>將 Nancy 份更表截圖send 畀 Claude，佢會畀返一行字，例如 <code>2027-01: 1-3 AL; 4 P; 5 A</code>，貼喺度就得。</p>
     <textarea id="imp" placeholder="2027-01: 1 P; 2 A; 3 N; 4-5 O"></textarea>
     <div class="r"><select id="impWho"><option value="nancy">Nancy</option><option value="ken">Ken</option></select><button id="impBtn" class="pri">匯入</button></div>
+    <div class="r"><button id="clipBtn" class="pri" style="flex:1">由剪貼簿貼上更表連結</button></div>
   </div>
   <div class="card">
     <h3>逐日修改</h3>
@@ -253,7 +254,11 @@ function person(who,label,dot){
   else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+a.t[0]+'</b>':'之後未有更表'}
   return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div></div>';
 }
-function renderToday(){$('today').innerHTML=person('nancy','Nancy','var(--AL)')+person('ken','Ken','var(--K)')}
+function renderToday(){
+  const empty=!Object.keys(S.nancy).length&&!Object.keys(S.ken).length;
+  $('today').innerHTML=(empty?'<button id="setupBtn" style="grid-column:1/-1;border:0;border-radius:14px;padding:14px;background:var(--warn);color:#241a00;font:inherit;font-weight:700;font-size:1rem;cursor:pointer">未有更表，撳呢度入更表</button>':'')+person('nancy','Nancy','var(--AL)')+person('ken','Ken','var(--K)');
+  if(empty)$('setupBtn').onclick=openEd;
+}
 
 /* ---------- week ---------- */
 function renderWeek(){
@@ -392,12 +397,16 @@ function parseRoster(txt,who){
   }
   return {out,count,y,m};
 }
-$('impBtn').onclick=()=>{
-  const who=$('impWho').value,p=parseRoster($('imp').value,who);
+function doImport(raw){
+  const pl=payloadOf(raw);
+  if(pl){const n=importPayload(pl);$('msg').textContent=n?'已匯入 '+n+' 日更表':'條連結讀唔到更表';if(n){renderMonth();$('bak').value=JSON.stringify(S)}return}
+  const who=$('impWho').value,p=parseRoster(raw,who);
   if(!p.count){$('msg').textContent='讀唔到任何更，請檢查格式';return}
   Object.assign(S[who],p.out);persist();edMonth=[p.y,p.m-1];renderMonth();$('bak').value=JSON.stringify(S);
   $('msg').textContent='已匯入 '+(who==='nancy'?'Nancy':'Ken')+' '+p.y+'年'+p.m+'月 共 '+p.count+' 日';
-};
+}
+$('impBtn').onclick=()=>doImport($('imp').value);
+$('clipBtn').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('imp').value=t;doImport(t)}catch(e){$('msg').textContent='讀唔到剪貼簿，請長按上面個格貼上，再撳「匯入」'}};
 $('save').onclick=()=>{
   const num=(id,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
   S.cfg={stop:$('sStop').value,walk:num('sWalk',12),stop2:$('sStop2').value,walk2:num('sWalk2',10),commute:num('sCommute',45),buffer:num('sBuffer',10),ks:$('sKs').value||'21:00',ke:$('sKe').value||'06:00'};
@@ -413,18 +422,20 @@ let lastMin='';
 function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;renderToday();renderWeek();}}
 // one-tap setup: #import=<lines like "N|2026-12: 6-13 AL; 14 P" / "K|2026-12: 6-31 夜">
 // the part after # never leaves the phone; same link twice is ignored so later edits stay
-function importFromHash(){
-  const h=location.hash;if(!h.startsWith('#import='))return 0;
-  let txt;try{txt=decodeURIComponent(h.slice(8))}catch(e){return 0}
-  if(S.lastImport===txt)return 0;
+function importPayload(txt){
   let n=0;
   for(const line of txt.split(/\n|\|\|/)){
     const m=line.match(/^\s*([NK])\|(.*)$/);if(!m)continue;
     const who=m[1]==='N'?'nancy':'ken',p=parseRoster(m[2],who);
     Object.assign(S[who],p.out);n+=p.count;
   }
-  if(n){S.lastImport=txt;persist()}
+  if(n)persist();
   return n;
+}
+function payloadOf(txt){const i=txt.indexOf('#import=');if(i<0)return null;try{return decodeURIComponent(txt.slice(i+8).trim())}catch(e){return null}}
+function importFromHash(){
+  const txt=payloadOf(location.hash);if(!txt||S.lastImport===txt)return 0;
+  const n=importPayload(txt);if(n){S.lastImport=txt;persist()}return n;
 }
 const imported=importFromHash();
 renderClock();renderAll();loadWx();loadBus();loadRosterFile();
