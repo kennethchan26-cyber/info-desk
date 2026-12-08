@@ -21,7 +21,7 @@
    COLOUR and TYPE: charcoal ground, colour only on shifts; Noto Sans TC, tabular numbers
    LAYOUT: one column on the phone, capped at 560px */
 :root{--bg:#1f1e23;--card:#2a2930;--line:#393842;--ink:#f6f5f9;--mute:#a3a1ae;--dim:#6e6c79;
---AN:#e0663a;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;
+--AN:#e0663a;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;--KD:#3fb6d3;
 --good:#7fe0b0;--warn:#ffc65c;--bad:#ff6b7f;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{font-size:16px;-webkit-text-size-adjust:100%}
@@ -210,7 +210,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 {
 const NANCY={AN:['07:00','14:15'],A:['07:00','15:48'],P:['13:12','22:00'],N:['21:30','07:00'],O:null,AL:null};
 const NAN_NAME={AN:'早更',A:'正常更',P:'下晝更',N:'通宵更',O:'休息',AL:'年假'};
-const KEN_NAME={N:'夜更',O:'休息',AL:'年假'};
+const KEN_NAME={D:'日更',N:'夜更',O:'休息',AL:'年假'};
 const WD=['日','一','二','三','四','五','六'];
 const KEY='tvboard_v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -252,7 +252,7 @@ const h12=hm=>{const [H,M]=hm.split(':').map(Number);return (H%12||12)+(M?':'+pa
 const fmt=ms=>{const d=new Date(ms);return h12(d.getUTCHours()+':'+d.getUTCMinutes())};
 const rng=t=>h12(t[0])+'–'+h12(t[1]);
 const timesAt=(who,k)=>{const c=S[who][k],t=c&&times(who,c);return t&&S.ot[who+'|'+k]||t};
-const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:null);
+const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:c==='D'?['09:00','18:00']:null);
 function shiftAbs(who,k){
   const code=S[who][k];const t=code&&timesAt(who,k);if(!t)return null;
   const base=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
@@ -266,7 +266,7 @@ function dayWord(abs){
   if(k===keyOf(n))return '今日';if(k===keyOf(addDays(n,1)))return '聽日';if(k===keyOf(addDays(n,2)))return '後日';
   const d=new Date(abs);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
 }
-const colOf=(who,c)=>who==='ken'&&c==='N'?'var(--K)':'var(--'+c+')';
+const colOf=(who,c)=>who==='ken'&&c==='N'?'var(--K)':who==='ken'&&c==='D'?'var(--KD)':'var(--'+c+')';
 const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 
 /* ---------- header ---------- */
@@ -328,7 +328,7 @@ function renderCal(){
   }
   $('cal').innerHTML=h;renderDay();
   const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?rng(t):nameOf(who,c)))+'</span>'};
-  $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N');
+  $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N')+lg('ken','D');
 }
 let selDay=null;
 function renderDay(){
@@ -488,9 +488,9 @@ function parseRoster(txt,who){
   const mm=txt.match(/(\d{4})\s*[-\/年]\s*(\d{1,2})/);
   let y,m;if(mm){y=+mm[1];m=+mm[2];txt=txt.slice(mm.index+mm[0].length)}else{const n=hkNow();y=n.getUTCFullYear();m=n.getUTCMonth()+1}
   const out={};let count=0;
-  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|[APNOapno])(?![A-Za-z])(?:\s*@\s*(\d{1,2}:\d\d)\s*[-–~]\s*(\d{1,2}:\d\d))?/g;let r;const ot={};
+  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|日|[APNODapnod])(?![A-Za-z])(?:\s*@\s*(\d{1,2}:\d\d)\s*[-–~]\s*(\d{1,2}:\d\d))?/g;let r;const ot={};
   while((r=re.exec(txt))){
-    const code=r[3]==='夜'?'N':r[3].toUpperCase();if(!valid.includes(code))continue;
+    const code=r[3]==='夜'?'N':r[3]==='日'?'D':r[3].toUpperCase();if(!valid.includes(code))continue;
     const a=+r[1],b=r[2]?+r[2]:a;
     for(let d=a;d<=b&&d<=31;d++){const k=y+'-'+pad(m)+'-'+pad(d);out[k]=code;ot[k]=r[4]?[r[4].padStart(5,'0'),r[5].padStart(5,'0')]:null;count++}
   }
