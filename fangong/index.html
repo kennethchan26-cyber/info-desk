@@ -128,6 +128,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 #ed label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:.85rem}
 #msg{color:var(--good);min-height:1.4em;font-size:.9rem}
 .we{color:#ff8a9a}
+.cd2{cursor:pointer}
+.cd2.sel .pair{box-shadow:0 0 0 2px var(--ink)}
+.dayd{margin-top:12px;background:var(--bg);border-radius:14px;padding:12px;display:none}
+.dayd.on{display:block}
+.dayd .dh{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
+.dayd .dh button{border:0;background:var(--line);color:var(--ink);border-radius:50%;width:30px;height:30px;font-size:1rem;cursor:pointer}
+.dayd .dr{display:grid;grid-template-columns:64px auto 1fr;gap:10px;align-items:center;padding:6px 0;font-size:.95rem}
+.dayd .dr .tile.sm{height:40px;min-width:54px;padding:0 8px}
+.dayd .dr .hrs{font-weight:700}
+.dayd .dr .hrs small{display:block;font-weight:400;color:var(--mute);font-size:.78rem}
+.dayd .both{font-size:.85rem;color:var(--good);margin-top:6px}
+.drv{display:block;text-decoration:none;color:inherit}
+.drv .m2 i{font-style:normal}
+.jt{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--mute);margin-top:10px}
+.jt span{display:flex;align-items:center;gap:5px}
+.jt .dot{width:9px;height:9px}
+.note{font-size:.75rem;color:var(--dim);margin-top:10px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -145,10 +162,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
     <section class="card"><h2>幾時出門</h2><div id="go"></div></section>
     <section class="card"><h2>未來七日</h2><div class="wk" id="week"></div></section>
     <section class="card"><div class="cal-hd"><h2 id="calLbl">月曆</h2><button class="nav" id="cPrev" aria-label="上個月">‹</button><button class="nav" id="cNext" aria-label="下個月">›</button></div>
-      <div class="cal" id="cal"></div><div class="legend" id="legend"></div></section>
+      <div class="cal" id="cal"></div><div class="dayd" id="dayd"></div><div class="legend" id="legend"></div></section>
     <section class="card"><h2 id="wxH">天氣</h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
+    <section class="card"><h2>揸車時間</h2><div id="drive"></div></section>
   </main>
-  <div class="src">資料：香港天文台、九巴 · 更表存喺呢部機</div>
+  <div class="src">資料：香港天文台、九巴、城巴、運輸署、OSRM · 更表存喺呢部機</div>
 </div>
 
 <div id="ed"><div class="box">
@@ -306,15 +324,66 @@ function renderCal(){
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=keyOf(d),cn=S.nancy[k],ck=S.ken[k];
     const t=(who,c,x)=>c?'<div class="c'+x+'" style="background:'+colOf(who,c)+'">'+esc(c)+'</div>':'<div class="c e'+x+'"></div>';
-    h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div><div class="pair">'+t('nancy',cn,'')+t('ken',ck,' k')+'</div></div>';
+    h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+(k===selDay?' sel':'')+'" data-k="'+k+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div><div class="pair">'+t('nancy',cn,'')+t('ken',ck,' k')+'</div></div>';
   }
-  $('cal').innerHTML=h;
+  $('cal').innerHTML=h;renderDay();
   const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?rng(t):nameOf(who,c)))+'</span>'};
   $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N');
 }
+let selDay=null;
+function renderDay(){
+  const el=$('dayd');if(!selDay){el.className='dayd';el.innerHTML='';return}
+  const k=selDay,d=new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10)));
+  const one=(who,label,dot)=>{
+    const c=S[who][k],t=c&&timesAt(who,k);
+    const tile=c?'<div class="tile sm" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b></div>':'<div class="tile sm none"><b>–</b></div>';
+    const hrs=!c?'未有更表':t?esc(h12(t[0])+' – '+h12(t[1]))+'<small>'+esc(nameOf(who,c))+(mins(t[1])<=mins(t[0])?' · 第二朝收工':'')+'</small>':esc(nameOf(who,c));
+    return '<div class="dr"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="hrs">'+hrs+'</div></div>';
+  };
+  const off=who=>{const c=S[who][k];return c==='O'||c==='AL'};
+  el.className='dayd on';
+  el.innerHTML='<div class="dh"><span>'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 星期'+WD[d.getUTCDay()]+'</span><button id="dayX" aria-label="收埋">×</button></div>'+one('nancy','Nancy','var(--AL)')+one('ken','Ken','var(--K)')+(off('nancy')&&off('ken')?'<div class="both">兩個都唔使返工</div>':'');
+  $('dayX').onclick=()=>{selDay=null;renderCal()};
+}
+$('cal').onclick=e=>{const c=e.target.closest('.cd2');if(!c)return;selDay=selDay===c.dataset.k?null:c.dataset.k;renderCal()};
 $('cPrev').onclick=()=>{let [y,m]=calM;m--;if(m<0){m=11;y--}calM=[y,m];renderCal()};
 $('cNext').onclick=()=>{let [y,m]=calM;m++;if(m>11){m=0;y++}calM=[y,m];renderCal()};
 
+
+/* ---------- driving time ---------- */
+// 綠怡雅苑 <-> 明愛醫院 (coords from the government address lookup)
+const HOME={lat:22.38365,lng:114.21371,name:'綠怡雅苑'},HOSP={lat:22.34216,lng:114.15481,name:'明愛醫院'};
+const DRV=[{a:HOME,b:HOSP,fb:[997,12796]},{a:HOSP,b:HOME,fb:[954,11955]}];
+let JT=null; // live TD journey times from Shek Mun (Tate's Cairn Hwy) to tunnels
+async function loadDrive(){
+  let cache={};try{cache=JSON.parse(localStorage.getItem('fg_drive'))||{}}catch(e){}
+  if(!cache.t||Date.now()-cache.t>7*864e5){
+    try{
+      const r=await Promise.all(DRV.map(async x=>{const j=await (await fetch('https://router.project-osrm.org/route/v1/driving/'+x.a.lng+','+x.a.lat+';'+x.b.lng+','+x.b.lat+'?overview=false')).json();return [j.routes[0].duration,j.routes[0].distance]}));
+      cache={t:Date.now(),r};localStorage.setItem('fg_drive',JSON.stringify(cache));
+    }catch(e){}
+  }
+  if(cache.r)DRV.forEach((x,i)=>x.fb=cache.r[i]);
+  try{
+    const x=await (await fetch('https://resource.data.one.gov.hk/td/jss/Journeytimev2.xml',{cache:'no-store'})).text();
+    const d=new DOMParser().parseFromString(x,'text/xml');JT={};
+    for(const j of d.getElementsByTagName('jtis_journey_time')){
+      const g=t=>(j.getElementsByTagName(t)[0]||{}).textContent;
+      if(g('LOCATION_ID')==='SJ2'&&g('JOURNEY_TYPE')==='1')JT[g('DESTINATION_ID')]={m:+g('JOURNEY_DATA'),c:g('COLOUR_ID'),at:g('CAPTURE_DATE')};
+    }
+  }catch(e){}
+  renderDrive();
+}
+function renderDrive(){
+  const gm=x=>'https://www.google.com/maps/dir/?api=1&origin='+x.a.lat+','+x.a.lng+'&destination='+x.b.lat+','+x.b.lng+'&travelmode=driving';
+  let h=DRV.map(x=>'<a class="drv" href="'+gm(x)+'" target="_blank" rel="noopener">'+row('<div class="badge" style="background:var(--line);color:var(--ink);font-size:1rem">車</div>',x.a.name+' → '+x.b.name,'<i>'+(x.fb[1]/1000).toFixed(1)+' 公里 · 撳睇 Google 實時路況</i>','<b>'+Math.round(x.fb[0]/60)+'</b><span>分鐘</span>')+'</a>').join('');
+  if(JT&&Object.keys(JT).length){
+    const col={'1':'var(--bad)','2':'var(--warn)','3':'var(--good)'},nm={LRT:'獅子山隧道',TSCA:'尖山（青沙）',TCT:'大老山隧道'};
+    h+='<div class="jt">石門入隧道實時：'+['LRT','TSCA','TCT'].filter(k=>JT[k]).map(k=>'<span><span class="dot" style="background:'+(col[JT[k].c]||'var(--dim)')+'"></span>'+nm[k]+' '+JT[k].m+' 分</span>').join('')+'</div>';
+  }
+  h+='<div class="note">行車時間係唔塞車嘅估算（經獅子山隧道）。隧道時間係運輸署實時數據，綠色順暢、黃色慢、紅色塞。</div>';
+  $('drive').innerHTML=h;
+}
 
 /* ---------- leave times ---------- */
 const B=[
@@ -468,13 +537,14 @@ function importFromHash(){
   const n=importPayload(txt);if(n){S.lastImport=txt;persist()}return n;
 }
 const imported=importFromHash();
-renderClock();renderAll();loadWx();loadBus();loadRosterFile();
+renderClock();renderAll();renderDrive();loadWx();loadBus();loadRosterFile();loadDrive();
 if(imported){const t=document.createElement('div');t.textContent='已匯入 '+imported+' 日更表';t.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--good);color:#0b2a1c;font-weight:700;padding:10px 18px;border-radius:999px;z-index:10';document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 setInterval(tick,1000);
 setInterval(renderGo,15e3);
 setInterval(loadBus,30e3);
 setInterval(loadWx,10*60e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBus();loadWx();loadRosterFile();renderAll()}});
+setInterval(loadDrive,2*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBus();loadWx();loadDrive();loadRosterFile();renderAll()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
