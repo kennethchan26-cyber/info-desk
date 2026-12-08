@@ -89,8 +89,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .cd2{display:flex;flex-direction:column;gap:2px}
 .cd2 .n{font-size:.75rem;color:var(--ink);padding-left:3px;line-height:1.3;border-radius:4px}
 .cd2 .n.su{color:#ff8a9a}
-.cd2 .c{height:42px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.95rem;line-height:1.05;text-shadow:0 1px 2px rgba(0,0,0,.18)}
-.cd2 .c i{font-style:normal;font-size:.6rem;font-weight:500;opacity:.95}
+.cd2 .c{height:30px;border-radius:6px 6px 2px 2px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.95rem;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.cd2 .c.k{height:22px;border-radius:2px 2px 6px 6px;font-size:.75rem}
+.cd2 .pair{display:flex;flex-direction:column;gap:2px;border-radius:7px}
+.ckey{display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin-bottom:10px}
+.ckey span{display:flex;align-items:center;gap:6px}
 .tmr{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-top:10px;font-size:.8rem;color:var(--mute)}
 .tmr .tile.sm{height:40px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:.78rem;color:var(--mute)}
@@ -98,7 +101,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .cd2 .c.e{background:var(--line)}
 .cd2.out{opacity:.35}
 .cd2.td .n{background:var(--warn);color:#241a00;font-weight:700}
-.cd2.td .c{box-shadow:0 0 0 2px var(--warn)}
+.cd2.td .pair{box-shadow:0 0 0 2px var(--warn)}
 .wxd{font-size:.95rem;line-height:1.55}
 .fnd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .fnd:empty{display:none}
@@ -141,7 +144,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
     <section class="card"><h2>幾時出門</h2><div id="go"></div></section>
     <section class="card"><h2>未來七日</h2><div class="wk" id="week"></div></section>
     <section class="card"><div class="cal-hd"><h2 id="calLbl">月曆</h2><button class="nav" id="cPrev" aria-label="上個月">‹</button><button class="nav" id="cNext" aria-label="下個月">›</button></div>
-      <div class="seg" id="calWho"><button data-w="nancy" class="on">Nancy</button><button data-w="ken">Ken</button></div>
+      <div class="ckey"><span><span class="dot" style="background:var(--AL)"></span>上：Nancy</span><span><span class="dot" style="background:var(--K)"></span>下：Ken</span></div>
       <div class="cal" id="cal"></div><div class="legend" id="legend"></div></section>
     <section class="card"><h2 id="wxH">天氣</h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
   </main>
@@ -285,7 +288,7 @@ function mini(who,k,isT){
 }
 
 /* ---------- month calendar ---------- */
-let calM=null,calWho='nancy';
+let calM=null;
 function renderCal(){
   const n=hkNow();if(!calM)calM=[n.getUTCFullYear(),n.getUTCMonth()];
   const [y,m]=calM,td=keyOf(n);
@@ -294,17 +297,17 @@ function renderCal(){
   const last=new Date(Date.UTC(y,m+1,0)),rows=Math.ceil((first.getUTCDay()+last.getUTCDate())/7);
   let h=WD.map((w,i)=>'<div class="wd'+(i===0?' su':'')+'">'+w+'</div>').join('');
   for(let i=0;i<rows*7;i++){
-    const d=addDays(start,i),k=keyOf(d),c=S[calWho][k];
-    h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div>'+
-      (c?'<div class="c" style="background:'+colOf(calWho,c)+'">'+esc(c)+(times(calWho,c)?'<i>'+esc(times(calWho,c)[0])+'</i>':'')+'</div>':'<div class="c e"></div>')+'</div>';
+    const d=addDays(start,i),k=keyOf(d),cn=S.nancy[k],ck=S.ken[k];
+    const t=(who,c,x)=>c?'<div class="c'+x+'" style="background:'+colOf(who,c)+'">'+esc(c)+'</div>':'<div class="c e'+x+'"></div>';
+    h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div><div class="pair">'+t('nancy',cn,'')+t('ken',ck,' k')+'</div></div>';
   }
   $('cal').innerHTML=h;
-  const codes=calWho==='nancy'?Object.keys(NANCY):Object.keys(KEN_NAME);
-  $('legend').innerHTML=codes.map(c=>{const t=times(calWho,c);return '<span><b style="background:'+colOf(calWho,c)+'">'+esc(c)+'</b>'+esc(t?t[0]+'–'+t[1]:nameOf(calWho,c))+'</span>'}).join('');
+  const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?t[0]+'–'+t[1]:nameOf(who,c)))+'</span>'};
+  $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N');
 }
 $('cPrev').onclick=()=>{let [y,m]=calM;m--;if(m<0){m=11;y--}calM=[y,m];renderCal()};
 $('cNext').onclick=()=>{let [y,m]=calM;m++;if(m>11){m=0;y++}calM=[y,m];renderCal()};
-$('calWho').onclick=e=>{const b=e.target.closest('button');if(!b)return;calWho=b.dataset.w;for(const x of $('calWho').children)x.classList.toggle('on',x===b);renderCal()};
+
 
 /* ---------- leave times ---------- */
 const B=[
