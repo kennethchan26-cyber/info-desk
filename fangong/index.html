@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>返工看版</title>
-<meta name="theme-color" content="#005c63">
+<meta name="theme-color" content="#005a5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,12 +13,13 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, tidy, like the duty app Nancy already uses
    IDEA: a pocket duty card: today first, then when to leave, then the week
    PICTURE: big coloured shift tiles in MyDuty colours, bus countdown rows
-   COLOUR and TYPE: airline-clean: light grey ground, white cards, deep jade header; colour only on shifts; Noto Sans TC, tabular numbers
+   IDEA 2: an airline's own app: today is a boarding pass, leave times are a departures board with flap digits
+   COLOUR and TYPE: white (day) or jade-black (night) ground, deep jade header, brass marks today; shift colours from MyDuty; Barlow Semi Condensed for figures, Noto Sans TC for words
    LAYOUT: one column on the phone, capped at 560px */
 :root{--bg:#f2f4f4;--card:#ffffff;--line:#e2e7e7;--ink:#17282a;--mute:#5d6d6f;--dim:#97a4a5;--jade:#005c63;--jade2:#e6f1f1;
 --AN:#e0663a;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;--KD:#3fb6d3;
@@ -150,37 +151,73 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .jt span{display:flex;align-items:center;gap:5px}
 .jt .dot{width:9px;height:9px}
 .note{font-size:.75rem;color:var(--dim);margin-top:10px;line-height:1.45}
-/* ---- airline-clean layer ---- */
+/* ---- departure-board layer: boarding pass + flap countdowns ---- */
+:root{--bg:#ffffff;--card:#ffffff;--line:#e3e8e7;--ink:#0f2224;--mute:#566b6c;--dim:#93a3a3;--jade:#005a5f;--jadeD:#00464a;--tint:#eef4f3;--brass:#b07d2c;--flap:#0f2325;--flapT:#f3f7f6;--sun:#c8485c;
+--good:#0e8a5c;--warnT:#b26c00;--bad:#c8323f;--fg:#3fdc9c;--fw:#ffc65c;--fb:#ff7482;color-scheme:light}
+:root[data-theme=dark]{--bg:#071416;--card:#0d2124;--line:#1b3639;--ink:#ecf4f3;--mute:#8ea8a7;--dim:#55706f;--jade:#00474c;--jadeD:#003539;--tint:#132b2e;--brass:#d9a957;--flap:#030c0d;--sun:#ff8a9a;
+--good:#5fd3a0;--warnT:#ffc65c;--bad:#ff7a85;color-scheme:dark}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.num,.hd .t,.cd b,.wk .dl b,.badge,.cd2 .n{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif}
 .app{padding-top:0}
-.hd{background:var(--jade);color:#fff;margin:0 -14px 16px;padding:calc(env(safe-area-inset-top) + 18px) 20px 22px;border-radius:0 0 24px 24px;align-items:center}
-.hd .d{color:rgba(255,255,255,.78);font-size:.9rem;letter-spacing:.02em}
-.hd .t{font-weight:500;font-size:3rem;letter-spacing:-.01em}
-.hd .t small.ap{color:rgba(255,255,255,.75);font-weight:500}
-.wxm{font-weight:500;font-size:1.7rem;color:#fff}
-.gear{background:rgba(255,255,255,.14);color:#fff}
+.hd{background:var(--jade);color:#fff;margin:0 -14px 18px;padding:calc(env(safe-area-inset-top) + 16px) 20px 20px;align-items:center;position:relative;overflow:hidden}
+.hd::after{content:"";position:absolute;right:-60px;top:-40px;width:220px;height:220px;border-radius:50%;border:28px solid rgba(255,255,255,.05);pointer-events:none}
+.hd .d{color:rgba(255,255,255,.75);font-size:.9rem}
+.hd .t{font-weight:600;font-size:3.6rem;letter-spacing:-.01em;line-height:.95}
+.hd .t small.ap{color:rgba(255,255,255,.7);font-weight:500;font-size:1.3rem}
+.wxm{font-weight:500;font-size:1.6rem;color:#fff;font-family:"Barlow Semi Condensed",sans-serif}
+.wxm img{filter:brightness(0) invert(1);opacity:.9;width:34px;height:34px}
+.hdr{gap:8px;z-index:1}
+.gear{background:rgba(255,255,255,.12);color:#fff;width:40px;height:40px}
 .gear:focus-visible{outline-color:#fff}
-.card{border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(0,40,45,.06),0 4px 14px rgba(0,40,45,.05)}
-.card h2,.cal-hd h2{font-size:.8rem;font-weight:700;color:var(--jade);letter-spacing:.08em}
-.grid{gap:14px}
+.grid{gap:16px}
+.card{border-radius:18px;padding:18px;border:1px solid var(--line);box-shadow:none}
+:root[data-theme=dark] .card{border-color:transparent}
+.card h2,.cal-hd h2{font-size:1.05rem;font-weight:700;color:var(--ink);letter-spacing:0;display:flex;align-items:center;gap:8px}
+.card h2 svg{color:var(--jade);flex:none}
+:root[data-theme=dark] .card h2 svg{color:var(--brass)}
+/* today = boarding pass */
+.pass{padding:0;overflow:visible;position:relative}
+.pass h2{background:var(--jade);color:#fff;margin:0;padding:12px 18px;border-radius:17px 17px 0 0;font-size:.95rem;justify-content:space-between}
+.pass h2 small{font-weight:500;opacity:.75;font-size:.8rem}
+.pass .ppl{padding:18px;gap:28px;position:relative}
+.pass .ppl::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;border-left:2px dashed var(--line)}
+.who .nm{font-size:.85rem;color:var(--mute);font-weight:500}
+.tile{border-radius:12px}
+.tile.big{height:96px}
+.tile.big b{font-size:3rem;font-weight:700}
 .who .st b{color:var(--ink)}
+/* leave rows = departures board */
+.row{padding:14px 0}
+.badge{border-radius:8px;min-width:54px;font-size:1.35rem;font-weight:700;background:var(--tint);color:var(--ink)}
+.badge.k{background:var(--jade);color:#fff}
+.cd{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.cd b{background:var(--flap);color:var(--flapT);min-width:58px;height:46px;padding:0 8px;border-radius:8px;display:grid;place-items:center;font-size:1.9rem;font-weight:600;position:relative;overflow:hidden;line-height:1}
+.cd b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.12)}
+.cd b.good{color:var(--fg)}.cd b.warnc{color:var(--fw)}.cd b.bad{color:var(--fb)}.cd b.mute{color:#6f8584}
+.cd span{font-size:.72rem}
 .warnc{color:var(--warnT)}
-.badge{border-radius:10px}
-.badge.k{background:var(--jade)}
-.nav{background:var(--jade2);color:var(--jade)}
-.dayd,.fnd div{background:var(--jade2)}
-.dayd .dh button{background:#fff;color:var(--jade)}
-.tile.td{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--jade)}
-.cd2.td .n{background:var(--jade);color:#fff}
-.cd2.td .pair{box-shadow:0 0 0 2px var(--jade)}
+.row .m2{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-size:.95rem}
+.nav{background:var(--tint);color:var(--ink)}
+.dayd,.fnd div{background:var(--tint)}
+.dayd .dh button{background:var(--card);color:var(--ink)}
+.tile.td{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--brass)}
+.cd2.td .n{background:var(--brass);color:#fff}
+.cd2.td .pair{box-shadow:0 0 0 2px var(--brass)}
 .cd2.sel .pair{box-shadow:0 0 0 2px var(--ink)}
-.wk .dl.td,.wk .dl.td b{color:var(--jade)}
-.cal .wd.su,.cd2 .n.su,.wk .dl.we,.we{color:#c8485c}
-.tile,.cd2 .c{text-shadow:0 1px 1px rgba(0,0,0,.16)}
+.wk .dl b{font-size:1.35rem;font-weight:600}
+.wk .dl.td,.wk .dl.td b{color:var(--brass)}
+.cal .wd.su,.cd2 .n.su,.wk .dl.we,.we{color:var(--sun)}
+.cd2 .c{font-weight:700;font-size:1.05rem}
+.tile,.cd2 .c{text-shadow:none}
+.legend b{font-weight:700}
+.fnd img{filter:none}
+:root[data-theme=dark] .fnd img{filter:brightness(0) invert(1);opacity:.85}
 .src{color:var(--dim)}
 #ed button.pri{background:var(--jade);color:#fff}
 #msg{color:var(--good)}
+.thm{font-size:.7rem;font-weight:700}
 /* light shift colours read better with dark text */
-[style*="var(--A)"],[style*="var(--P)"],[style*="var(--O)"]{color:#1d2b2d!important;text-shadow:none!important}
+[style*="var(--A)"],[style*="var(--P)"],[style*="var(--O)"]{color:#14262a!important}
 </style>
 </head>
 <body>
@@ -189,18 +226,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
     <div><div class="d" id="date"></div><div class="t" id="time">--:--</div></div>
     <div class="hdr">
       <div class="wxm"><img id="wxIcon" alt=""><span id="temp">--°</span></div>
+      <button class="gear" id="thmBtn" aria-label="切換日夜顯示"></button>
       <button class="gear" id="editBtn" aria-label="更表同設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
   </header>
   <div class="warns" id="warns"></div>
   <main class="grid">
-    <section class="card"><h2>今日</h2><div class="ppl" id="today"></div></section>
-    <section class="card"><h2>幾時出門</h2><div id="go"></div></section>
-    <section class="card"><h2>未來七日</h2><div class="wk" id="week"></div></section>
-    <section class="card"><div class="cal-hd"><h2 id="calLbl">月曆</h2><button class="nav" id="cPrev" aria-label="上個月">‹</button><button class="nav" id="cNext" aria-label="下個月">›</button></div>
+    <section class="card pass"><h2><span>今日更表</span><small id="passD"></small></h2><div class="ppl" id="today"></div></section>
+    <section class="card"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>幾時出門</h2><div id="go"></div></section>
+    <section class="card"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>未來七日</h2><div class="wk" id="week"></div></section>
+    <section class="card"><div class="cal-hd"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span id="calLbl">月曆</span></h2><button class="nav" id="cPrev" aria-label="上個月">‹</button><button class="nav" id="cNext" aria-label="下個月">›</button></div>
       <div class="cal" id="cal"></div><div class="dayd" id="dayd"></div><div class="legend" id="legend"></div></section>
-    <section class="card"><h2 id="wxH">天氣</h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
-    <section class="card"><h2>揸車時間</h2><div id="drive"></div></section>
+    <section class="card"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 1 1 17 18z"/></svg><span id="wxH">天氣</span></h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
+    <section class="card"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V12l2-5h10l2 5v4M3 16h18M7 19v-3M17 19v-3"/><circle cx="8" cy="13" r=".8"/><circle cx="16" cy="13" r=".8"/></svg>揸車時間</h2><div id="drive"></div></section>
   </main>
   <div class="src">資料：香港天文台、九巴、城巴、運輸署、OSRM · 更表存喺呢部機</div>
 </div>
@@ -310,6 +348,21 @@ function dayWord(abs){
 const colOf=(who,c)=>who==='ken'&&c==='N'?'var(--K)':who==='ken'&&c==='D'?'var(--KD)':'var(--'+c+')';
 const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 
+/* ---------- theme: auto follows day/night in HK ---------- */
+const THM={auto:['自動','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>'],
+  light:['日間','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>'],
+  dark:['夜間','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>']};
+function applyTheme(){
+  const m=S.cfg.theme||'auto',n=hkNow(),hm=n.getUTCHours()*60+n.getUTCMinutes();
+  const dark=m==='dark'||(m==='auto'&&(hm<6*60+45||hm>=18*60)); // HK sunrise ~6:45, sunset ~6pm
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  document.querySelector('meta[name=theme-color]').content=dark?'#00474c':'#005a5f';
+  const b=$('thmBtn');b.innerHTML=THM[m][1];b.setAttribute('aria-label','顯示：'+THM[m][0]+'（撳一下切換）');b.title=THM[m][0];
+}
+$('thmBtn').onclick=()=>{const o=['auto','light','dark'],m=S.cfg.theme||'auto';S.cfg.theme=o[(o.indexOf(m)+1)%3];persist();applyTheme();
+  const t=document.createElement('div');t.textContent='顯示：'+THM[S.cfg.theme][0]+(S.cfg.theme==='auto'?'（跟日夜）':'');t.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 90px);transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;padding:8px 16px;border-radius:999px;z-index:10;font-size:.9rem';document.body.appendChild(t);setTimeout(()=>t.remove(),1600)};
+applyTheme();
+
 /* ---------- header ---------- */
 function renderClock(){
   const n=hkNow();
@@ -336,6 +389,7 @@ function renderToday(){
   const empty=!Object.keys(S.nancy).length&&!Object.keys(S.ken).length;
   $('today').innerHTML=(empty?'<button id="setupBtn" style="grid-column:1/-1;border:0;border-radius:14px;padding:14px;background:var(--warn);color:#241a00;font:inherit;font-weight:700;font-size:1rem;cursor:pointer">未有更表，撳呢度入更表</button>':'')+person('nancy','Nancy','var(--AL)')+person('ken','Ken','var(--K)');
   if(empty)$('setupBtn').onclick=openEd;
+  const n=hkNow();$('passD').textContent=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日 星期'+WD[n.getUTCDay()];
 }
 
 /* ---------- week ---------- */
@@ -418,7 +472,7 @@ async function loadDrive(){
 }
 function renderDrive(){
   const gm=x=>'https://www.google.com/maps/dir/?api=1&origin='+x.a.lat+','+x.a.lng+'&destination='+x.b.lat+','+x.b.lng+'&travelmode=driving';
-  let h=DRV.map(x=>'<a class="drv" href="'+gm(x)+'" target="_blank" rel="noopener">'+row('<div class="badge" style="background:var(--line);color:var(--ink);font-size:1rem">車</div>',x.a.name+' → '+x.b.name,'<i>'+(x.fb[1]/1000).toFixed(1)+' 公里 · 撳睇 Google 實時路況</i>','<b>'+Math.round(x.fb[0]/60)+'</b><span>分鐘</span>')+'</a>').join('');
+  let h=DRV.map(x=>'<a class="drv" href="'+gm(x)+'" target="_blank" rel="noopener">'+row('<div class="badge">'+'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V12l2-5h10l2 5v4M3 16h24M7 19v-3M17 19v-3"/><circle cx="8" cy="13" r=".8"/><circle cx="16" cy="13" r=".8"/></svg>'+'</div>',x.a.name+' → '+x.b.name,'<i>'+(x.fb[1]/1000).toFixed(1)+' 公里 · 撳睇 Google 實時路況</i>','<b>'+Math.round(x.fb[0]/60)+'</b><span>分鐘</span>')+'</a>').join('');
   if(JT&&Object.keys(JT).length){
     const col={'1':'var(--bad)','2':'var(--warn)','3':'var(--good)'},nm={LRT:'獅子山隧道',TSCA:'尖山（青沙）',TCT:'大老山隧道'};
     h+='<div class="jt">石門入隧道實時：'+['LRT','TSCA','TCT'].filter(k=>JT[k]).map(k=>'<span><span class="dot" style="background:'+(col[JT[k].c]||'var(--dim)')+'"></span>'+nm[k]+' '+JT[k].m+' 分</span>').join('')+'</div>';
@@ -550,7 +604,7 @@ $('impBtn').onclick=()=>doImport($('imp').value);
 $('clipBtn').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('imp').value=t;doImport(t)}catch(e){$('msg').textContent='讀唔到剪貼簿，請長按上面個格貼上，再撳「匯入」'}};
 $('save').onclick=()=>{
   const num=(id,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
-  S.cfg={stop:$('sStop').value,walk:num('sWalk',12),stop2:$('sStop2').value,walk2:num('sWalk2',10),commute:num('sCommute',45),buffer:num('sBuffer',10),ks:$('sKs').value||'21:00',ke:$('sKe').value||'06:00'};
+  S.cfg={theme:S.cfg.theme,stop:$('sStop').value,walk:num('sWalk',12),stop2:$('sStop2').value,walk2:num('sWalk2',10),commute:num('sCommute',45),buffer:num('sBuffer',10),ks:$('sKs').value||'21:00',ke:$('sKe').value||'06:00'};
   persist();$('msg').textContent='設定已儲存';B.forEach(b=>{b.etas=[];b.loaded=false});loadBus();
 };
 $('bakCopy').onclick=async()=>{$('bak').select();try{await navigator.clipboard.writeText($('bak').value);$('msg').textContent='已複製'}catch(e){try{document.execCommand('copy');$('msg').textContent='已複製'}catch(_){$('msg').textContent='請手動複製'}}};
@@ -560,7 +614,7 @@ $('editBtn').onclick=openEd;$('close').onclick=closeEd;
 /* ---------- loop ---------- */
 function renderAll(){renderToday();renderWeek();renderCal();renderGo();}
 let lastMin='';
-function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;renderToday();renderWeek();}}
+function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;applyTheme();renderToday();renderWeek();}}
 // one-tap setup: #import=<lines like "N|2026-12: 6-13 AL; 14 P" / "K|2026-12: 7-11 N; 12-13 O">
 // the part after # never leaves the phone; same link twice is ignored so later edits stay
 function importPayload(txt){
