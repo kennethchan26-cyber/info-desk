@@ -77,6 +77,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .tile.sm b{font-size:1.25rem}
 .tile.sm span{font-size:.75rem;font-weight:500;opacity:.95}
 .tile.td{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--warn)}
+.cal-hd{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.cal-hd h2{margin:0;flex:1}
+.nav{width:36px;height:36px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:1.1rem;cursor:pointer}
+.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;margin-bottom:12px}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-size:.85rem;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:32px}
+.seg button.on{background:var(--line);color:var(--ink);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .wd{font-size:.72rem;color:var(--mute);text-align:center;padding-bottom:2px}
+.cal .wd.su{color:#ff8a9a}
+.cd2{display:flex;flex-direction:column;gap:2px}
+.cd2 .n{font-size:.75rem;color:var(--ink);padding-left:3px;line-height:1.3;border-radius:4px}
+.cd2 .n.su{color:#ff8a9a}
+.cd2 .c{height:34px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.95rem;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.cd2 .c.e{background:var(--line)}
+.cd2.out{opacity:.35}
+.cd2.td .n{background:var(--warn);color:#241a00;font-weight:700}
+.cd2.td .c{box-shadow:0 0 0 2px var(--warn)}
 .wxd{font-size:.95rem;line-height:1.55}
 .fnd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .fnd:empty{display:none}
@@ -118,6 +135,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
     <section class="card"><h2>今日</h2><div class="ppl" id="today"></div></section>
     <section class="card"><h2>幾時出門</h2><div id="go"></div></section>
     <section class="card"><h2>未來七日</h2><div class="wk" id="week"></div></section>
+    <section class="card"><div class="cal-hd"><h2 id="calLbl">月曆</h2><button class="nav" id="cPrev" aria-label="上個月">‹</button><button class="nav" id="cNext" aria-label="下個月">›</button></div>
+      <div class="seg" id="calWho"><button data-w="nancy" class="on">Nancy</button><button data-w="ken">Ken</button></div>
+      <div class="cal" id="cal"></div></section>
     <section class="card"><h2 id="wxH">天氣</h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
   </main>
   <div class="src">資料：香港天文台、九巴 · 更表存喺呢部機</div>
@@ -251,6 +271,26 @@ function mini(who,k,isT){
   return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?t[0]+'–'+t[1]:nameOf(who,c))+'</span></div>';
 }
 
+/* ---------- month calendar ---------- */
+let calM=null,calWho='nancy';
+function renderCal(){
+  const n=hkNow();if(!calM)calM=[n.getUTCFullYear(),n.getUTCMonth()];
+  const [y,m]=calM,td=keyOf(n);
+  $('calLbl').textContent=y+'年'+(m+1)+'月';
+  const first=new Date(Date.UTC(y,m,1)),start=addDays(first,-first.getUTCDay());
+  const last=new Date(Date.UTC(y,m+1,0)),rows=Math.ceil((first.getUTCDay()+last.getUTCDate())/7);
+  let h=WD.map((w,i)=>'<div class="wd'+(i===0?' su':'')+'">'+w+'</div>').join('');
+  for(let i=0;i<rows*7;i++){
+    const d=addDays(start,i),k=keyOf(d),c=S[calWho][k];
+    h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div>'+
+      (c?'<div class="c" style="background:'+colOf(calWho,c)+'">'+esc(c)+'</div>':'<div class="c e"></div>')+'</div>';
+  }
+  $('cal').innerHTML=h;
+}
+$('cPrev').onclick=()=>{let [y,m]=calM;m--;if(m<0){m=11;y--}calM=[y,m];renderCal()};
+$('cNext').onclick=()=>{let [y,m]=calM;m++;if(m>11){m=0;y++}calM=[y,m];renderCal()};
+$('calWho').onclick=e=>{const b=e.target.closest('button');if(!b)return;calWho=b.dataset.w;for(const x of $('calWho').children)x.classList.toggle('on',x===b);renderCal()};
+
 /* ---------- leave times ---------- */
 const B=[
   {route:'86',dest:'美孚',sel:'sStop',stop:()=>S.cfg.stop,walk:()=>S.cfg.walk,etas:[],err:'',loaded:false},
@@ -368,7 +408,7 @@ $('bakLoad').onclick=()=>{try{const v=JSON.parse($('bak').value);if(!v.nancy||!v
 $('editBtn').onclick=openEd;$('close').onclick=closeEd;
 
 /* ---------- loop ---------- */
-function renderAll(){renderToday();renderWeek();renderGo();}
+function renderAll(){renderToday();renderWeek();renderCal();renderGo();}
 let lastMin='';
 function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;renderToday();renderWeek();}}
 // one-tap setup: #import=<lines like "N|2026-12: 6-13 AL; 14 P" / "K|2026-12: 6-31 夜">
