@@ -211,7 +211,9 @@ if(!S||!S.nancy){S=seed()}
 S.cfg=Object.assign({},DEF_CFG,S.cfg||{});S.ken=S.ken||{};
 for(const k in S.ken)if(S.ken[k]==='夜')S.ken[k]='N'; // old code name
 S.ot=S.ot||{}; // per-day custom hours, key 'who|YYYY-MM-DD' -> [start,end]
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// Nancy: an A shift the day before an N is always AN (MyDuty only shows A)
+function fixAN(){for(const k in S.nancy){if(S.nancy[k]!=='A')continue;const d=new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))+864e5);const nk=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');if(S.nancy[nk]==='N')S.nancy[k]='AN'}}
+function persist(){fixAN();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 persist();
 // optional roster file beside this page: {"nancy":{"2027-01-01":"P"},"ken":{...}}
 async function loadRosterFile(){
@@ -317,14 +319,23 @@ $('cNext').onclick=()=>{let [y,m]=calM;m++;if(m>11){m=0;y++}calM=[y,m];renderCal
 /* ---------- leave times ---------- */
 const B=[
   {route:'86',dest:'美孚',sel:'sStop',stop:()=>S.cfg.stop,walk:()=>S.cfg.walk,etas:[],err:'',loaded:false},
-  {route:'680',dest:'金鐘',sel:'sStop2',stop:()=>S.cfg.stop2,walk:()=>S.cfg.walk2,etas:[],err:'',loaded:false}
+  // 680 is jointly run with Citybus: same physical stop, Citybus stop id
+  {route:'680',dest:'金鐘',sel:'sStop2',stop:()=>S.cfg.stop2,walk:()=>S.cfg.walk2,etas:[],err:'',loaded:false,
+   ctb:{'2223D64E9ED2E1A7':'003082','FFBEBD7068E01EA4':'001986'}}
 ];
 async function loadBus(){
   await Promise.all(B.map(async b=>{
     try{
       const r=await fetch('https://data.etabus.gov.hk/v1/transport/kmb/eta/'+b.stop()+'/'+b.route+'/1',{cache:'no-store'});
       const j=await r.json();
-      b.etas=(j.data||[]).filter(x=>x.dir==='O'&&x.eta).map(x=>Date.parse(x.eta)+8*3600e3);b.err='';
+      let list=(j.data||[]).filter(x=>x.dir==='O'&&x.eta).map(x=>Date.parse(x.eta)+8*3600e3);
+      const cs=b.ctb&&b.ctb[b.stop()];
+      if(cs){try{
+        const c=await (await fetch('https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/'+cs+'/'+b.route,{cache:'no-store'})).json();
+        const ct=(c.data||[]).filter(x=>x.dir==='I'&&x.eta).map(x=>Date.parse(x.eta)+8*3600e3);
+        list=list.concat(ct.filter(t=>!list.some(u=>Math.abs(u-t)<60e3)));
+      }catch(e){}}
+      b.etas=list.sort((a,c)=>a-c);b.err='';
     }catch(e){b.err='暫時讀唔到班次'}
     b.loaded=true;
   }));
@@ -351,11 +362,11 @@ function renderGo(){
     let m2,cd;
     if(!list.length){m2=b.loaded?(b.err||'暫時冇班次'):'載入中…';cd='<b class="mute">–</b><span>&nbsp;</span>'}
     else{
-      m2=list.map(t=>t-walk<=now?'<s>'+fmt(t)+'</s>':fmt(t)).join('　');
+      m2=list.slice(0,4).map(t=>t-walk<=now?'<s>'+fmt(t)+'</s>':fmt(t)).join('　');
       if(ok.length){const m=Math.floor((ok[0]-walk-now)/6e4);cd=m<=0?'<b class="bad">即走</b><span>趕 '+fmt(ok[0])+'</span>':'<b class="'+tone(m)+'">'+m+'</b><span>分鐘內出門 · 行'+b.walk()+'分</span>'}
       else cd='<b class="bad">✕</b><span>趕唔切</span>';
     }
-    h+=row('<div class="badge">'+b.route+'</div>',stop+' → '+b.dest,m2,cd);
+    h+=row('<div class="badge">'+b.route+'</div>',stop+' → '+b.dest+(b.ctb&&b.ctb[b.stop()]?' · 九巴＋城巴':''),m2,cd);
   }
   $('go').innerHTML=h;
 }
