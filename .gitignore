@@ -78,3 +78,6 @@
 !/.github/workflows/lite-pages.yml
 !/publisher/lite-config.cjs
 !/publisher/lite-snapshot.py
+
+# 返工看版 phone app (no personal roster data in repo)
+!/fangong/
