@@ -592,6 +592,7 @@ function parseRoster(txt,who){
   return {out,count,y,m,ot};
 }
 function doImport(raw){
+  if(saveKey(keyFrom(raw))){S.sharedTxt='';persist();$('msg').textContent='已連結共用更表，正在更新…';loadShared().then(()=>{$('msg').textContent='已連結共用更表';renderMonth()});return}
   const pl=payloadOf(raw);
   if(pl){const n=importPayload(pl);$('msg').textContent=n?'已匯入 '+n+' 日更表':'連結內沒有可讀取的更表';if(n){renderMonth();$('bak').value=JSON.stringify(S)}return}
   const who=$('impWho').value,p=parseRoster(raw,who);
@@ -631,15 +632,36 @@ function importFromHash(){
   const txt=payloadOf(location.hash);if(!txt||S.lastImport===txt)return 0;
   const n=importPayload(txt);if(n){S.lastImport=txt;persist()}return n;
 }
+/* ---------- shared roster: family link #k=<key> ----------
+   roster.enc beside this page is AES-GCM ciphertext of an import payload.
+   The key lives only in the family link's # part (never sent to the server) and in this phone's storage. */
+const SKEY='fg_key';
+function keyFrom(txt){const m=String(txt).match(/[#&]k=([A-Za-z0-9_-]{43})/);return m?m[1]:null}
+function saveKey(k){if(!k)return false;try{localStorage.setItem(SKEY,k)}catch(e){}return true}
+saveKey(keyFrom(location.hash));
+const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function loadShared(){
+  let k;try{k=localStorage.getItem(SKEY)}catch(e){}
+  if(!k||!(window.crypto&&crypto.subtle))return;
+  try{
+    const r=await fetch('roster.enc',{cache:'no-store'});if(!r.ok)return;
+    const j=await r.json();
+    const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);
+    const txt=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},key,b64(j.ct)));
+    if(txt===S.sharedTxt)return;
+    importPayload(txt);S.sharedTxt=txt;S.sharedAt=j.updated||'';persist();renderAll();
+    if(typeof renderMonth==='function'&&$('ed').classList.contains('on'))renderMonth();
+  }catch(e){}
+}
 const imported=importFromHash();
-renderClock();renderAll();renderDrive();loadWx();loadBus();loadRosterFile();loadDrive();
+renderClock();renderAll();renderDrive();loadWx();loadBus();loadRosterFile();loadShared();loadDrive();
 if(imported){const t=document.createElement('div');t.textContent='已匯入 '+imported+' 日更表';t.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--good);color:#0b2a1c;font-weight:700;padding:10px 18px;border-radius:999px;z-index:10';document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 setInterval(tick,1000);
 setInterval(renderGo,15e3);
 setInterval(loadBus,30e3);
 setInterval(loadWx,10*60e3);
 setInterval(loadDrive,2*60e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBus();loadWx();loadDrive();loadRosterFile();renderAll()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBus();loadWx();loadDrive();loadRosterFile();loadShared();renderAll()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
