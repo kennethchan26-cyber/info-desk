@@ -32,7 +32,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .hd .d{font-size:.95rem;color:var(--mute)}
 .hd .t{font-size:3.1rem;font-weight:700;line-height:1;letter-spacing:-.02em}
 .hd .t small{font-size:1.2rem;color:var(--dim);margin-left:4px;font-weight:500}
-.hd .t small.ap{font-size:1.1rem;color:var(--mute);margin:0 6px 0 0}
+.hd .t small.ap{font-size:1.3rem;color:var(--mute);margin:0 4px 0 4px;font-weight:700}
 .hdr{display:flex;align-items:center;gap:10px}
 .wxm{display:flex;align-items:center;gap:4px;font-size:1.9rem;font-weight:700}
 .wxm img{width:44px;height:44px}
@@ -211,6 +211,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.nancy){S=seed()}
 S.cfg=Object.assign({},DEF_CFG,S.cfg||{});S.ken=S.ken||{};
 for(const k in S.ken)if(S.ken[k]==='夜')S.ken[k]='N'; // old code name
+S.ot=S.ot||{}; // per-day custom hours, key 'who|YYYY-MM-DD' -> [start,end]
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 persist();
 // optional roster file beside this page: {"nancy":{"2027-01-01":"P"},"ken":{...}}
@@ -228,10 +229,13 @@ const hkNow=()=>new Date(Date.now()+8*3600e3);
 const keyOf=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
 const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
 const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
-const fmt=ms=>{const d=new Date(ms);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const h12=hm=>{const [H,M]=hm.split(':').map(Number);return (H%12||12)+(M?':'+pad(M):'')+(H<12?'am':'pm')};
+const fmt=ms=>{const d=new Date(ms);return h12(d.getUTCHours()+':'+d.getUTCMinutes())};
+const rng=t=>h12(t[0])+'–'+h12(t[1]);
+const timesAt=(who,k)=>{const c=S[who][k],t=c&&times(who,c);return t&&S.ot[who+'|'+k]||t};
 const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:null);
 function shiftAbs(who,k){
-  const code=S[who][k];const t=code&&times(who,code);if(!t)return null;
+  const code=S[who][k];const t=code&&timesAt(who,k);if(!t)return null;
   const base=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
   const s=base+mins(t[0])*6e4;let e=base+mins(t[1])*6e4;if(e<=s)e+=864e5;
   return {code,s,e,t};
@@ -250,21 +254,21 @@ const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 function renderClock(){
   const n=hkNow();
   const H=n.getUTCHours(),h12=H%12||12;
-  $('time').innerHTML='<small class="ap">'+(H<12?'上午':'下午')+'</small>'+h12+':'+pad(n.getUTCMinutes())+'<small>'+pad(n.getUTCSeconds())+'</small>';
+  $('time').innerHTML=h12+':'+pad(n.getUTCMinutes())+'<small class="ap">'+(H<12?'am':'pm')+'</small><small>'+pad(n.getUTCSeconds())+'</small>';
   $('date').textContent=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日 星期'+WD[n.getUTCDay()];
 }
 
 /* ---------- today ---------- */
 function person(who,label,dot){
-  const now=hkNow().getTime(),k=keyOf(hkNow()),c=S[who][k],t=c&&times(who,c);
+  const now=hkNow().getTime(),k=keyOf(hkNow()),c=S[who][k],t=c&&timesAt(who,k);
   const y=shiftAbs(who,keyOf(addDays(hkNow(),-1))),a0=shiftAbs(who,k);
   const cur=(y&&y.s<=now&&y.e>now)?y:(a0&&a0.s<=now&&a0.e>now?a0:null);
-  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?t[0]+' – '+t[1]:nameOf(who,c))+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
+  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?h12(t[0])+' – '+h12(t[1]):nameOf(who,c))+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
   let st;
   if(cur)st='<b>返緊工</b> · '+fmt(cur.e)+' 收工';
-  else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+a.t[0]+'</b>':'之後未有更表'}
-  const tk=keyOf(addDays(hkNow(),1)),tc=S[who][tk],tt=tc&&times(who,tc);
-  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?tt[0]+'–'+tt[1]:nameOf(who,tc))+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
+  else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+h12(a.t[0])+'</b>':'之後未有更表'}
+  const tk=keyOf(addDays(hkNow(),1)),tc=S[who][tk],tt=tc&&timesAt(who,tk);
+  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?rng(tt):nameOf(who,tc))+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
   return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div>'+tmr+'</div>';
 }
 function renderToday(){
@@ -285,8 +289,8 @@ function renderWeek(){
 }
 function mini(who,k,isT){
   const c=S[who][k];if(!c)return '<div class="tile sm none'+(isT?' td':'')+'"><b>–</b></div>';
-  const t=times(who,c);
-  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?t[0]+'–'+t[1]:nameOf(who,c))+'</span></div>';
+  const t=timesAt(who,k);
+  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?rng(t):nameOf(who,c))+'</span></div>';
 }
 
 /* ---------- month calendar ---------- */
@@ -304,7 +308,7 @@ function renderCal(){
     h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div><div class="pair">'+t('nancy',cn,'')+t('ken',ck,' k')+'</div></div>';
   }
   $('cal').innerHTML=h;
-  const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?t[0]+'–'+t[1]:nameOf(who,c)))+'</span>'};
+  const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?rng(t):nameOf(who,c)))+'</span>'};
   $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N');
 }
 $('cPrev').onclick=()=>{let [y,m]=calM;m--;if(m<0){m=11;y--}calM=[y,m];renderCal()};
@@ -339,7 +343,7 @@ function renderGo(){
       const cd=m<0?'<b class="bad">過咗</b><span>'+esc(dur(-m*6e4))+'</span>'
         :m<120?'<b class="'+tone(m)+'">'+m+'</b><span>分鐘內出門</span>'
         :'<b>'+esc(fmt(lv))+'</b><span>'+(dayWord(lv)==='今日'?'仲有 '+esc(dur(m*6e4)):esc(dayWord(lv)))+'</span>';
-      h+=row('<div class="badge k">K</div>','Ken 建議 '+fmt(lv)+' 出門',esc(dayWord(k.s)+' '+k.t[0]+' 返工'),cd);
+      h+=row('<div class="badge k">K</div>','Ken 建議 '+fmt(lv)+' 出門',esc(dayWord(k.s)+' '+h12(k.t[0])+' 返工'),cd);
     }
   }
   for(const b of B){
@@ -399,25 +403,26 @@ function renderMonth(){
 $('mTbl').addEventListener('change',e=>{const s=e.target;if(!s.dataset.k)return;if(s.value)S[s.dataset.w][s.dataset.k]=s.value;else delete S[s.dataset.w][s.dataset.k];persist();$('msg').textContent='已儲存 '+s.dataset.k;});
 $('mPrev').onclick=()=>{let [y,m]=edMonth;m--;if(m<0){m=11;y--}edMonth=[y,m];renderMonth()};
 $('mNext').onclick=()=>{let [y,m]=edMonth;m++;if(m>11){m=0;y++}edMonth=[y,m];renderMonth()};
+function applyParsed(who,p){Object.assign(S[who],p.out);for(const [k,v] of Object.entries(p.ot||{})){if(v)S.ot[who+'|'+k]=v;else delete S.ot[who+'|'+k]}}
 function parseRoster(txt,who){
   const valid=who==='nancy'?Object.keys(NANCY):Object.keys(KEN_NAME);
   const mm=txt.match(/(\d{4})\s*[-\/年]\s*(\d{1,2})/);
   let y,m;if(mm){y=+mm[1];m=+mm[2];txt=txt.slice(mm.index+mm[0].length)}else{const n=hkNow();y=n.getUTCFullYear();m=n.getUTCMonth()+1}
   const out={};let count=0;
-  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|[APNOapno])(?![A-Za-z])/g;let r;
+  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|[APNOapno])(?![A-Za-z])(?:\s*@\s*(\d{1,2}:\d\d)\s*[-–~]\s*(\d{1,2}:\d\d))?/g;let r;const ot={};
   while((r=re.exec(txt))){
     const code=r[3]==='夜'?'N':r[3].toUpperCase();if(!valid.includes(code))continue;
     const a=+r[1],b=r[2]?+r[2]:a;
-    for(let d=a;d<=b&&d<=31;d++){out[y+'-'+pad(m)+'-'+pad(d)]=code;count++}
+    for(let d=a;d<=b&&d<=31;d++){const k=y+'-'+pad(m)+'-'+pad(d);out[k]=code;ot[k]=r[4]?[r[4].padStart(5,'0'),r[5].padStart(5,'0')]:null;count++}
   }
-  return {out,count,y,m};
+  return {out,count,y,m,ot};
 }
 function doImport(raw){
   const pl=payloadOf(raw);
   if(pl){const n=importPayload(pl);$('msg').textContent=n?'已匯入 '+n+' 日更表':'條連結讀唔到更表';if(n){renderMonth();$('bak').value=JSON.stringify(S)}return}
   const who=$('impWho').value,p=parseRoster(raw,who);
   if(!p.count){$('msg').textContent='讀唔到任何更，請檢查格式';return}
-  Object.assign(S[who],p.out);persist();edMonth=[p.y,p.m-1];renderMonth();$('bak').value=JSON.stringify(S);
+  applyParsed(who,p);persist();edMonth=[p.y,p.m-1];renderMonth();$('bak').value=JSON.stringify(S);
   $('msg').textContent='已匯入 '+(who==='nancy'?'Nancy':'Ken')+' '+p.y+'年'+p.m+'月 共 '+p.count+' 日';
 }
 $('impBtn').onclick=()=>doImport($('imp').value);
@@ -442,7 +447,7 @@ function importPayload(txt){
   for(const line of txt.split(/\n|\|\|/)){
     const m=line.match(/^\s*([NK])\|(.*)$/);if(!m)continue;
     const who=m[1]==='N'?'nancy':'ken',p=parseRoster(m[2],who);
-    Object.assign(S[who],p.out);n+=p.count;
+    applyParsed(who,p);n+=p.count;
   }
   if(n)persist();
   return n;
