@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>返工看版</title>
-<meta name="theme-color" content="#1f1e23">
+<meta name="theme-color" content="#005c63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="返工看版">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -18,11 +18,11 @@
 /* VOICE: quiet, tidy, like the duty app Nancy already uses
    IDEA: a pocket duty card: today first, then when to leave, then the week
    PICTURE: big coloured shift tiles in MyDuty colours, bus countdown rows
-   COLOUR and TYPE: charcoal ground, colour only on shifts; Noto Sans TC, tabular numbers
+   COLOUR and TYPE: airline-clean: light grey ground, white cards, deep jade header; colour only on shifts; Noto Sans TC, tabular numbers
    LAYOUT: one column on the phone, capped at 560px */
-:root{--bg:#1f1e23;--card:#2a2930;--line:#393842;--ink:#f6f5f9;--mute:#a3a1ae;--dim:#6e6c79;
+:root{--bg:#f2f4f4;--card:#ffffff;--line:#e2e7e7;--ink:#17282a;--mute:#5d6d6f;--dim:#97a4a5;--jade:#005c63;--jade2:#e6f1f1;
 --AN:#e0663a;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;--KD:#3fb6d3;
---good:#7fe0b0;--warn:#ffc65c;--bad:#ff6b7f;color-scheme:dark}
+--good:#13845a;--warn:#ffc65c;--warnT:#b77800;--bad:#d4384c;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{font-size:16px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.4;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
@@ -150,6 +150,37 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .jt span{display:flex;align-items:center;gap:5px}
 .jt .dot{width:9px;height:9px}
 .note{font-size:.75rem;color:var(--dim);margin-top:10px;line-height:1.45}
+/* ---- airline-clean layer ---- */
+.app{padding-top:0}
+.hd{background:var(--jade);color:#fff;margin:0 -14px 16px;padding:calc(env(safe-area-inset-top) + 18px) 20px 22px;border-radius:0 0 24px 24px;align-items:center}
+.hd .d{color:rgba(255,255,255,.78);font-size:.9rem;letter-spacing:.02em}
+.hd .t{font-weight:500;font-size:3rem;letter-spacing:-.01em}
+.hd .t small.ap{color:rgba(255,255,255,.75);font-weight:500}
+.wxm{font-weight:500;font-size:1.7rem;color:#fff}
+.gear{background:rgba(255,255,255,.14);color:#fff}
+.gear:focus-visible{outline-color:#fff}
+.card{border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(0,40,45,.06),0 4px 14px rgba(0,40,45,.05)}
+.card h2,.cal-hd h2{font-size:.8rem;font-weight:700;color:var(--jade);letter-spacing:.08em}
+.grid{gap:14px}
+.who .st b{color:var(--ink)}
+.warnc{color:var(--warnT)}
+.badge{border-radius:10px}
+.badge.k{background:var(--jade)}
+.nav{background:var(--jade2);color:var(--jade)}
+.dayd,.fnd div{background:var(--jade2)}
+.dayd .dh button{background:#fff;color:var(--jade)}
+.tile.td{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--jade)}
+.cd2.td .n{background:var(--jade);color:#fff}
+.cd2.td .pair{box-shadow:0 0 0 2px var(--jade)}
+.cd2.sel .pair{box-shadow:0 0 0 2px var(--ink)}
+.wk .dl.td,.wk .dl.td b{color:var(--jade)}
+.cal .wd.su,.cd2 .n.su,.wk .dl.we,.we{color:#c8485c}
+.tile,.cd2 .c{text-shadow:0 1px 1px rgba(0,0,0,.16)}
+.src{color:var(--dim)}
+#ed button.pri{background:var(--jade);color:#fff}
+#msg{color:var(--good)}
+/* light shift colours read better with dark text */
+[style*="var(--A)"],[style*="var(--P)"],[style*="var(--O)"]{color:#1d2b2d!important;text-shadow:none!important}
 </style>
 </head>
 <body>
