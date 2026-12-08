@@ -32,7 +32,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .hd .d{font-size:.95rem;color:var(--mute)}
 .hd .t{font-size:3.1rem;font-weight:700;line-height:1;letter-spacing:-.02em}
 .hd .t small{font-size:1.2rem;color:var(--dim);margin-left:4px;font-weight:500}
-.hd .t small.ap{font-size:1.3rem;color:var(--mute);margin:0 4px 0 4px;font-weight:700}
+.hd .t small.ap{font-size:1.15rem;color:var(--mute);margin-left:6px;font-weight:600;letter-spacing:.02em}
 .hdr{display:flex;align-items:center;gap:10px}
 .wxm{display:flex;align-items:center;gap:4px;font-size:1.9rem;font-weight:700}
 .wxm img{width:44px;height:44px}
@@ -129,6 +129,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 #msg{color:var(--good);min-height:1.4em;font-size:.9rem}
 .we{color:#ff8a9a}
 .cd2{cursor:pointer}
+.cd2 .c{position:relative}
+.cd2 .c .ot{position:absolute;top:-5px;right:-3px;background:var(--warn);color:#241a00;font-style:normal;font-size:.6rem;font-weight:900;line-height:1;padding:2px 3px;border-radius:5px;text-shadow:none}
+.otp{font-style:normal;background:rgba(0,0,0,.28);padding:1px 5px;border-radius:5px;font-size:.7rem;white-space:nowrap}
+.tile.sm span{white-space:nowrap}
+.otl{font-style:normal;background:var(--warn);color:#241a00;font-weight:700;padding:0 5px;border-radius:5px}
 .cd2.sel .pair{box-shadow:0 0 0 2px var(--ink)}
 .dayd{margin-top:12px;background:var(--bg);border-radius:14px;padding:12px;display:none}
 .dayd.on{display:block}
@@ -252,6 +257,9 @@ const h12=hm=>{const [H,M]=hm.split(':').map(Number);return (H%12||12)+(M?':'+pa
 const fmt=ms=>{const d=new Date(ms);return h12(d.getUTCHours()+':'+d.getUTCMinutes())};
 const rng=t=>h12(t[0])+'–'+h12(t[1]);
 const timesAt=(who,k)=>{const c=S[who][k],t=c&&times(who,c);return t&&S.ot[who+'|'+k]||t};
+// custom hours for a day: '早收工' if shorter than the code's normal hours
+const span=t=>{let d=mins(t[1])-mins(t[0]);return d<=0?d+1440:d};
+const otTag=(who,k)=>{const o=S.ot[who+'|'+k],c=S[who][k],n=c&&times(who,c);if(!o||!n)return '';return span(o)<span(n)?'早收工':'改咗時間'};
 const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:c==='D'?['09:00','18:00']:null);
 function shiftAbs(who,k){
   const code=S[who][k];const t=code&&timesAt(who,k);if(!t)return null;
@@ -273,7 +281,7 @@ const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 function renderClock(){
   const n=hkNow();
   const H=n.getUTCHours(),h12=H%12||12;
-  $('time').innerHTML=h12+':'+pad(n.getUTCMinutes())+'<small class="ap">'+(H<12?'am':'pm')+'</small><small>'+pad(n.getUTCSeconds())+'</small>';
+  $('time').innerHTML=h12+':'+pad(n.getUTCMinutes())+'<small class="ap">'+(H<12?'am':'pm')+'</small>';
   $('date').textContent=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日 星期'+WD[n.getUTCDay()];
 }
 
@@ -282,12 +290,12 @@ function person(who,label,dot){
   const now=hkNow().getTime(),k=keyOf(hkNow()),c=S[who][k],t=c&&timesAt(who,k);
   const y=shiftAbs(who,keyOf(addDays(hkNow(),-1))),a0=shiftAbs(who,k);
   const cur=(y&&y.s<=now&&y.e>now)?y:(a0&&a0.s<=now&&a0.e>now?a0:null);
-  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?h12(t[0])+' – '+h12(t[1]):nameOf(who,c))+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
+  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?h12(t[0])+' – '+h12(t[1]):nameOf(who,c))+(otTag(who,k)?' <em class="otp">'+otTag(who,k)+'</em>':'')+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
   let st;
   if(cur)st='<b>返緊工</b> · '+fmt(cur.e)+' 收工';
   else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+h12(a.t[0])+'</b>':'之後未有更表'}
   const tk=keyOf(addDays(hkNow(),1)),tc=S[who][tk],tt=tc&&timesAt(who,tk);
-  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?rng(tt):nameOf(who,tc))+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
+  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?rng(tt):nameOf(who,tc))+(otTag(who,tk)?' <em class="otp">'+otTag(who,tk)+'</em>':'')+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
   return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div>'+tmr+'</div>';
 }
 function renderToday(){
@@ -309,7 +317,7 @@ function renderWeek(){
 function mini(who,k,isT){
   const c=S[who][k];if(!c)return '<div class="tile sm none'+(isT?' td':'')+'"><b>–</b></div>';
   const t=timesAt(who,k);
-  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?rng(t):nameOf(who,c))+'</span></div>';
+  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?rng(t):nameOf(who,c))+(otTag(who,k)?' <em class="otp">'+otTag(who,k)[0]+'</em>':'')+'</span></div>';
 }
 
 /* ---------- month calendar ---------- */
@@ -323,7 +331,7 @@ function renderCal(){
   let h=WD.map((w,i)=>'<div class="wd'+(i===0?' su':'')+'">'+w+'</div>').join('');
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=keyOf(d),cn=S.nancy[k],ck=S.ken[k];
-    const t=(who,c,x)=>c?'<div class="c'+x+'" style="background:'+colOf(who,c)+'">'+esc(c)+'</div>':'<div class="c e'+x+'"></div>';
+    const t=(who,c,x)=>c?'<div class="c'+x+'" style="background:'+colOf(who,c)+'">'+esc(c)+(otTag(who,k)?'<i class="ot">'+(otTag(who,k)==='早收工'?'早':'改')+'</i>':'')+'</div>':'<div class="c e'+x+'"></div>';
     h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+(k===selDay?' sel':'')+'" data-k="'+k+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div><div class="pair">'+t('nancy',cn,'')+t('ken',ck,' k')+'</div></div>';
   }
   $('cal').innerHTML=h;renderDay();
@@ -337,7 +345,7 @@ function renderDay(){
   const one=(who,label,dot)=>{
     const c=S[who][k],t=c&&timesAt(who,k);
     const tile=c?'<div class="tile sm" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b></div>':'<div class="tile sm none"><b>–</b></div>';
-    const hrs=!c?'未有更表':t?esc(h12(t[0])+' – '+h12(t[1]))+'<small>'+esc(nameOf(who,c))+(mins(t[1])<=mins(t[0])?' · 第二朝收工':'')+'</small>':esc(nameOf(who,c));
+    const hrs=!c?'未有更表':t?esc(h12(t[0])+' – '+h12(t[1]))+'<small>'+(otTag(who,k)?'<em class="otl">'+otTag(who,k)+'</em> ':'')+esc(nameOf(who,c))+(mins(t[1])<=mins(t[0])?' · 第二朝收工':'')+'</small>':esc(nameOf(who,c));
     return '<div class="dr"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="hrs">'+hrs+'</div></div>';
   };
   const off=who=>{const c=S[who][k];return c==='O'||c==='AL'};
