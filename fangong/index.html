@@ -89,7 +89,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .cd2{display:flex;flex-direction:column;gap:2px}
 .cd2 .n{font-size:.75rem;color:var(--ink);padding-left:3px;line-height:1.3;border-radius:4px}
 .cd2 .n.su{color:#ff8a9a}
-.cd2 .c{height:34px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.95rem;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.cd2 .c{height:42px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.95rem;line-height:1.05;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.cd2 .c i{font-style:normal;font-size:.6rem;font-weight:500;opacity:.95}
+.tmr{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-top:10px;font-size:.8rem;color:var(--mute)}
+.tmr .tile.sm{height:40px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:.78rem;color:var(--mute)}
+.legend b{display:inline-block;min-width:26px;text-align:center;border-radius:5px;color:#fff;padding:1px 4px;margin-right:4px}
 .cd2 .c.e{background:var(--line)}
 .cd2.out{opacity:.35}
 .cd2.td .n{background:var(--warn);color:#241a00;font-weight:700}
@@ -137,7 +142,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
     <section class="card"><h2>未來七日</h2><div class="wk" id="week"></div></section>
     <section class="card"><div class="cal-hd"><h2 id="calLbl">月曆</h2><button class="nav" id="cPrev" aria-label="上個月">‹</button><button class="nav" id="cNext" aria-label="下個月">›</button></div>
       <div class="seg" id="calWho"><button data-w="nancy" class="on">Nancy</button><button data-w="ken">Ken</button></div>
-      <div class="cal" id="cal"></div></section>
+      <div class="cal" id="cal"></div><div class="legend" id="legend"></div></section>
     <section class="card"><h2 id="wxH">天氣</h2><div class="wxd" id="wxDesc">載入中…</div><div class="fnd" id="fnd"></div></section>
   </main>
   <div class="src">資料：香港天文台、九巴 · 更表存喺呢部機</div>
@@ -167,8 +172,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
       <label>行去 680 車站（分鐘）<input id="sWalk2" type="number" inputmode="numeric" min="0" max="60"></label>
       <label>Ken 由屋企去公司（分鐘）<input id="sCommute" type="number" inputmode="numeric" min="0" max="240"></label>
       <label>預留緩衝（分鐘）<input id="sBuffer" type="number" inputmode="numeric" min="0" max="120"></label>
-      <label>Ken「夜」更開始<input id="sKs" type="time"></label>
-      <label>Ken「夜」更收工<input id="sKe" type="time"></label>
+      <label>Ken「N」更開始<input id="sKs" type="time"></label>
+      <label>Ken「N」更收工<input id="sKe" type="time"></label>
     </div>
     <div class="r" style="margin-top:12px"><button id="save" class="pri">儲存設定</button></div>
   </div>
@@ -184,7 +189,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 {
 const NANCY={AN:['07:00','14:15'],A:['07:00','15:48'],P:['13:12','22:00'],N:['21:30','07:00'],O:null,AL:null};
 const NAN_NAME={AN:'早更',A:'正常更',P:'下晝更',N:'通宵更',O:'休息',AL:'年假'};
-const KEN_NAME={'夜':'夜更',O:'休息',AL:'年假'};
+const KEN_NAME={N:'夜更',O:'休息',AL:'年假'};
 const WD=['日','一','二','三','四','五','六'];
 const KEY='tvboard_v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -201,6 +206,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.nancy){S=seed()}
 S.cfg=Object.assign({},DEF_CFG,S.cfg||{});S.ken=S.ken||{};
+for(const k in S.ken)if(S.ken[k]==='夜')S.ken[k]='N'; // old code name
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 persist();
 // optional roster file beside this page: {"nancy":{"2027-01-01":"P"},"ken":{...}}
@@ -219,7 +225,7 @@ const keyOf=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDat
 const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
 const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
 const fmt=ms=>{const d=new Date(ms);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
-const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='夜'?[S.cfg.ks,S.cfg.ke]:null);
+const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:null);
 function shiftAbs(who,k){
   const code=S[who][k];const t=code&&times(who,code);if(!t)return null;
   const base=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
@@ -233,7 +239,7 @@ function dayWord(abs){
   if(k===keyOf(n))return '今日';if(k===keyOf(addDays(n,1)))return '聽日';if(k===keyOf(addDays(n,2)))return '後日';
   const d=new Date(abs);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
 }
-const colOf=(who,c)=>who==='ken'&&c==='夜'?'var(--K)':'var(--'+c+')';
+const colOf=(who,c)=>who==='ken'&&c==='N'?'var(--K)':'var(--'+c+')';
 const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 
 /* ---------- header ---------- */
@@ -252,7 +258,9 @@ function person(who,label,dot){
   let st;
   if(cur)st='<b>返緊工</b> · '+fmt(cur.e)+' 收工';
   else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+a.t[0]+'</b>':'之後未有更表'}
-  return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div></div>';
+  const tk=keyOf(addDays(hkNow(),1)),tc=S[who][tk],tt=tc&&times(who,tc);
+  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?tt[0]+'–'+tt[1]:nameOf(who,tc))+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
+  return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div>'+tmr+'</div>';
 }
 function renderToday(){
   const empty=!Object.keys(S.nancy).length&&!Object.keys(S.ken).length;
@@ -288,9 +296,11 @@ function renderCal(){
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=keyOf(d),c=S[calWho][k];
     h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div>'+
-      (c?'<div class="c" style="background:'+colOf(calWho,c)+'">'+esc(c)+'</div>':'<div class="c e"></div>')+'</div>';
+      (c?'<div class="c" style="background:'+colOf(calWho,c)+'">'+esc(c)+(times(calWho,c)?'<i>'+esc(times(calWho,c)[0])+'</i>':'')+'</div>':'<div class="c e"></div>')+'</div>';
   }
   $('cal').innerHTML=h;
+  const codes=calWho==='nancy'?Object.keys(NANCY):Object.keys(KEN_NAME);
+  $('legend').innerHTML=codes.map(c=>{const t=times(calWho,c);return '<span><b style="background:'+colOf(calWho,c)+'">'+esc(c)+'</b>'+esc(t?t[0]+'–'+t[1]:nameOf(calWho,c))+'</span>'}).join('');
 }
 $('cPrev').onclick=()=>{let [y,m]=calM;m--;if(m<0){m=11;y--}calM=[y,m];renderCal()};
 $('cNext').onclick=()=>{let [y,m]=calM;m++;if(m>11){m=0;y++}calM=[y,m];renderCal()};
@@ -391,7 +401,7 @@ function parseRoster(txt,who){
   const out={};let count=0;
   const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|[APNOapno])(?![A-Za-z])/g;let r;
   while((r=re.exec(txt))){
-    const code=r[3].toUpperCase();if(!valid.includes(code))continue;
+    const code=r[3]==='夜'?'N':r[3].toUpperCase();if(!valid.includes(code))continue;
     const a=+r[1],b=r[2]?+r[2]:a;
     for(let d=a;d<=b&&d<=31;d++){out[y+'-'+pad(m)+'-'+pad(d)]=code;count++}
   }
@@ -420,7 +430,7 @@ $('editBtn').onclick=openEd;$('close').onclick=closeEd;
 function renderAll(){renderToday();renderWeek();renderCal();renderGo();}
 let lastMin='';
 function tick(){renderClock();const n=hkNow(),m=keyOf(n)+n.getUTCHours()+':'+n.getUTCMinutes();if(m!==lastMin){lastMin=m;renderToday();renderWeek();}}
-// one-tap setup: #import=<lines like "N|2026-12: 6-13 AL; 14 P" / "K|2026-12: 6-31 夜">
+// one-tap setup: #import=<lines like "N|2026-12: 6-13 AL; 14 P" / "K|2026-12: 7-11 N; 12-13 O">
 // the part after # never leaves the phone; same link twice is ignored so later edits stay
 function importPayload(txt){
   let n=0;
