@@ -213,7 +213,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 
 <script>
 {
-const NANCY={AN:['07:00','14:15'],A:['07:00','15:48'],P:['13:12','22:00'],N:['21:30','07:00'],O:null,AL:null};
+const NANCY={AN:['07:00','14:15'],A:['07:00','15:48'],P:['13:12','22:00'],N:['21:00','07:00'],O:null,AL:null};
 const NAN_NAME={AN:'早更',A:'正常更',P:'下晝更',N:'通宵更',O:'休息',AL:'年假'};
 const KEN_NAME={D:'日更',N:'夜更',O:'休息',AL:'年假'};
 const WD=['日','一','二','三','四','五','六'];
@@ -256,6 +256,8 @@ const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
 const h12=hm=>{const [H,M]=hm.split(':').map(Number);return (H%12||12)+(M?':'+pad(M):'')+(H<12?'am':'pm')};
 const fmt=ms=>{const d=new Date(ms);return h12(d.getUTCHours()+':'+d.getUTCMinutes())};
 const rng=t=>h12(t[0])+'–'+h12(t[1]);
+const eve=(who,t)=>who==='nancy'&&t&&mins(t[1])<=mins(t[0]); // Nancy's N on day X = 9pm on X-1 to 7am on X
+const rngW=(who,t)=>(eve(who,t)?'前晚':'')+rng(t);
 const timesAt=(who,k)=>{const c=S[who][k],t=c&&times(who,c);return t&&S.ot[who+'|'+k]||t};
 // custom hours for a day: '早收工' if shorter than the code's normal hours
 const span=t=>{let d=mins(t[1])-mins(t[0]);return d<=0?d+1440:d};
@@ -264,7 +266,7 @@ const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:c
 function shiftAbs(who,k){
   const code=S[who][k];const t=code&&timesAt(who,k);if(!t)return null;
   const base=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
-  const s=base+mins(t[0])*6e4;let e=base+mins(t[1])*6e4;if(e<=s)e+=864e5;
+  let s=base+mins(t[0])*6e4,e=base+mins(t[1])*6e4;if(e<=s){if(eve(who,t))s-=864e5;else e+=864e5}
   return {code,s,e,t};
 }
 function nextShift(who,from){for(let i=-1;i<40;i++){const a=shiftAbs(who,keyOf(addDays(hkNow(),i)));if(a&&a.e>from)return a}return null}
@@ -289,13 +291,14 @@ function renderClock(){
 function person(who,label,dot){
   const now=hkNow().getTime(),k=keyOf(hkNow()),c=S[who][k],t=c&&timesAt(who,k);
   const y=shiftAbs(who,keyOf(addDays(hkNow(),-1))),a0=shiftAbs(who,k);
-  const cur=(y&&y.s<=now&&y.e>now)?y:(a0&&a0.s<=now&&a0.e>now?a0:null);
-  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?h12(t[0])+' – '+h12(t[1]):nameOf(who,c))+(otTag(who,k)?' <em class="otp">'+otTag(who,k)+'</em>':'')+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
+  const a1=shiftAbs(who,keyOf(addDays(hkNow(),1)));
+  const cur=[y,a0,a1].find(a=>a&&a.s<=now&&a.e>now)||null;
+  const tile=c?'<div class="tile big" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?(eve(who,t)?'前晚 ':'')+h12(t[0])+' – '+h12(t[1]):nameOf(who,c))+(otTag(who,k)?' <em class="otp">'+otTag(who,k)+'</em>':'')+'</span></div>':'<div class="tile big none"><b>–</b><span>未有更表</span></div>';
   let st;
-  if(cur)st='<b>返緊工</b> · '+fmt(cur.e)+' 收工';
+  if(cur)st='<b>返緊工</b>'+(cur!==a0?' '+esc(cur.code):'')+' · '+fmt(cur.e)+' 收工';
   else{const a=nextShift(who,now);st=a?'下一更 <b>'+dayWord(a.s)+' '+h12(a.t[0])+'</b>':'之後未有更表'}
   const tk=keyOf(addDays(hkNow(),1)),tc=S[who][tk],tt=tc&&timesAt(who,tk);
-  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?rng(tt):nameOf(who,tc))+(otTag(who,tk)?' <em class="otp">'+otTag(who,tk)+'</em>':'')+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
+  const tmr='<div class="tmr"><span>聽日</span>'+(tc?'<div class="tile sm" style="background:'+colOf(who,tc)+'"><b>'+esc(tc)+'</b><span>'+esc(tt?rngW(who,tt):nameOf(who,tc))+(otTag(who,tk)?' <em class="otp">'+otTag(who,tk)+'</em>':'')+'</span></div>':'<div class="tile sm none"><b>–</b></div>')+'</div>';
   return '<div class="who"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="st">'+st+'</div>'+tmr+'</div>';
 }
 function renderToday(){
@@ -317,7 +320,7 @@ function renderWeek(){
 function mini(who,k,isT){
   const c=S[who][k];if(!c)return '<div class="tile sm none'+(isT?' td':'')+'"><b>–</b></div>';
   const t=timesAt(who,k);
-  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?rng(t):nameOf(who,c))+(otTag(who,k)?' <em class="otp">'+otTag(who,k)[0]+'</em>':'')+'</span></div>';
+  return '<div class="tile sm'+(isT?' td':'')+'" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b><span>'+esc(t?rngW(who,t):nameOf(who,c))+(otTag(who,k)?' <em class="otp">'+otTag(who,k)[0]+'</em>':'')+'</span></div>';
 }
 
 /* ---------- month calendar ---------- */
@@ -335,7 +338,7 @@ function renderCal(){
     h+='<div class="cd2'+(d.getUTCMonth()!==m?' out':'')+(k===td?' td':'')+(k===selDay?' sel':'')+'" data-k="'+k+'"><div class="n'+(d.getUTCDay()===0?' su':'')+'">'+d.getUTCDate()+'</div><div class="pair">'+t('nancy',cn,'')+t('ken',ck,' k')+'</div></div>';
   }
   $('cal').innerHTML=h;renderDay();
-  const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?rng(t):nameOf(who,c)))+'</span>'};
+  const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?rngW(who,t):nameOf(who,c)))+'</span>'};
   $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N')+lg('ken','D');
 }
 let selDay=null;
@@ -345,7 +348,7 @@ function renderDay(){
   const one=(who,label,dot)=>{
     const c=S[who][k],t=c&&timesAt(who,k);
     const tile=c?'<div class="tile sm" style="background:'+colOf(who,c)+'"><b>'+esc(c)+'</b></div>':'<div class="tile sm none"><b>–</b></div>';
-    const hrs=!c?'未有更表':t?esc(h12(t[0])+' – '+h12(t[1]))+'<small>'+(otTag(who,k)?'<em class="otl">'+otTag(who,k)+'</em> ':'')+esc(nameOf(who,c))+(mins(t[1])<=mins(t[0])?' · 第二朝收工':'')+'</small>':esc(nameOf(who,c));
+    const hrs=!c?'未有更表':t?esc((eve(who,t)?'前晚 ':'')+h12(t[0])+' – '+h12(t[1]))+'<small>'+(otTag(who,k)?'<em class="otl">'+otTag(who,k)+'</em> ':'')+esc(nameOf(who,c))+(eve(who,t)?' · 前一晚開工，當日朝早收工':mins(t[1])<=mins(t[0])?' · 第二朝收工':'')+'</small>':esc(nameOf(who,c));
     return '<div class="dr"><div class="nm"><span class="dot" style="background:'+dot+'"></span>'+label+'</div>'+tile+'<div class="hrs">'+hrs+'</div></div>';
   };
   const off=who=>{const c=S[who][k];return c==='O'||c==='AL'};
