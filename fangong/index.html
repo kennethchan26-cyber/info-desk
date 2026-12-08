@@ -32,6 +32,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","
 .hd .d{font-size:.95rem;color:var(--mute)}
 .hd .t{font-size:3.1rem;font-weight:700;line-height:1;letter-spacing:-.02em}
 .hd .t small{font-size:1.2rem;color:var(--dim);margin-left:4px;font-weight:500}
+.hd .t small.ap{font-size:1.1rem;color:var(--mute);margin:0 6px 0 0}
 .hdr{display:flex;align-items:center;gap:10px}
 .wxm{display:flex;align-items:center;gap:4px;font-size:1.9rem;font-weight:700}
 .wxm img{width:44px;height:44px}
@@ -248,7 +249,8 @@ const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 /* ---------- header ---------- */
 function renderClock(){
   const n=hkNow();
-  $('time').innerHTML=pad(n.getUTCHours())+':'+pad(n.getUTCMinutes())+'<small>'+pad(n.getUTCSeconds())+'</small>';
+  const H=n.getUTCHours(),h12=H%12||12;
+  $('time').innerHTML='<small class="ap">'+(H<12?'上午':'下午')+'</small>'+h12+':'+pad(n.getUTCMinutes())+'<small>'+pad(n.getUTCSeconds())+'</small>';
   $('date').textContent=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日 星期'+WD[n.getUTCDay()];
 }
 
