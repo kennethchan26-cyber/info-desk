@@ -20,7 +20,7 @@
    COLOUR and TYPE: warm off-white paper (day) or warm charcoal (night), kraft and muted red as the only accents; shift colours from MyDuty; system type (PingFang HK on iPhone), light weights
    LAYOUT: one column on the phone, capped at 560px */
 :root{--bg:#f2f4f4;--card:#ffffff;--line:#e2e7e7;--ink:#17282a;--mute:#5d6d6f;--dim:#97a4a5;--jade:#005c63;--jade2:#e6f1f1;
---AN:#e0663a;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;--KD:#3fb6d3;
+--AN:#e0663a;--A:#f4b890;--P:#96d4c2;--N:#7e89e0;--O:#c9b1f9;--AL:#eb5ba3;--K:#5b8def;--KD:#3fb6d3;--KB:#7a63c9;
 --good:#13845a;--warn:#ffc65c;--warnT:#b77800;--bad:#d4384c;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{font-size:16px;-webkit-text-size-adjust:100%}
@@ -283,7 +283,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","PingFang TC","H
 {
 const NANCY={AN:['07:00','14:15'],A:['07:00','15:48'],P:['13:12','22:00'],N:['21:00','07:00'],O:null,AL:null};
 const NAN_NAME={AN:'早更',A:'正常更',P:'下午更',N:'通宵更',O:'休息',AL:'年假'};
-const KEN_NAME={D:'日更',N:'夜更',O:'休息',AL:'年假'};
+const KEN_NAME={D:'日更',B:'中更',N:'夜更',O:'休息',AL:'年假'};
 const WD=['日','一','二','三','四','五','六'];
 const KEY='tvboard_v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -330,7 +330,7 @@ const timesAt=(who,k)=>{const c=S[who][k],t=c&&times(who,c);return t&&S.ot[who+'
 // custom hours for a day: '提早下班' if shorter than the code's normal hours
 const span=t=>{let d=mins(t[1])-mins(t[0]);return d<=0?d+1440:d};
 const otTag=(who,k)=>{const o=S.ot[who+'|'+k],c=S[who][k],n=c&&times(who,c);if(!o||!n)return '';return span(o)<span(n)?'提早下班':'已改時間'};
-const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:c==='D'?['09:00','18:00']:null);
+const times=(who,c)=>who==='nancy'?NANCY[c]||null:(c==='N'?[S.cfg.ks,S.cfg.ke]:c==='D'?['09:00','18:00']:c==='B'?['17:45','01:45']:null);
 function shiftAbs(who,k){
   const code=S[who][k];const t=code&&timesAt(who,k);if(!t)return null;
   const base=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
@@ -344,7 +344,7 @@ function dayWord(abs){
   if(k===keyOf(n))return '今天';if(k===keyOf(addDays(n,1)))return '明天';if(k===keyOf(addDays(n,2)))return '後天';
   const d=new Date(abs);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
 }
-const colOf=(who,c)=>who==='ken'&&c==='N'?'var(--K)':who==='ken'&&c==='D'?'var(--KD)':'var(--'+c+')';
+const colOf=(who,c)=>who==='ken'&&c==='N'?'var(--K)':who==='ken'&&c==='D'?'var(--KD)':who==='ken'&&c==='B'?'var(--KB)':'var(--'+c+')';
 const nameOf=(who,c)=>(who==='ken'?KEN_NAME:NAN_NAME)[c]||c;
 
 /* ---------- theme: auto follows day/night in HK ---------- */
@@ -423,7 +423,7 @@ function renderCal(){
   }
   $('cal').innerHTML=h;renderDay();
   const lg=(who,c)=>{const t=times(who,c);return '<span><b style="background:'+colOf(who,c)+'">'+esc(c)+'</b>'+esc((who==='ken'?'Ken ':'')+(t?rngW(who,t):nameOf(who,c)))+'</span>'};
-  $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','N')+lg('ken','D');
+  $('legend').innerHTML=Object.keys(NANCY).map(c=>lg('nancy',c)).join('')+lg('ken','B')+lg('ken','N')+lg('ken','D');
 }
 let selDay=null;
 function renderDay(){
@@ -583,7 +583,7 @@ function parseRoster(txt,who){
   const mm=txt.match(/(\d{4})\s*[-\/年]\s*(\d{1,2})/);
   let y,m;if(mm){y=+mm[1];m=+mm[2];txt=txt.slice(mm.index+mm[0].length)}else{const n=hkNow();y=n.getUTCFullYear();m=n.getUTCMonth()+1}
   const out={};let count=0;
-  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|日|[APNODapnod])(?![A-Za-z])(?:\s*@\s*(\d{1,2}:\d\d)\s*[-–~]\s*(\d{1,2}:\d\d))?/g;let r;const ot={};
+  const re=/(\d{1,2})\s*(?:[-–~至]\s*(\d{1,2}))?\s*[:：]?\s*(AN|AL|夜|日|[ABPNODabpnod])(?![A-Za-z])(?:\s*@\s*(\d{1,2}:\d\d)\s*[-–~]\s*(\d{1,2}:\d\d))?/g;let r;const ot={};
   while((r=re.exec(txt))){
     const code=r[3]==='夜'?'N':r[3]==='日'?'D':r[3].toUpperCase();if(!valid.includes(code))continue;
     const a=+r[1],b=r[2]?+r[2]:a;
